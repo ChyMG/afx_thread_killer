@@ -68,7 +68,6 @@ static const struct file_operations afx_ctl_fops = {
     .read = afx_ctl_read,
     .write = afx_ctl_write,
     .release = afx_ctl_release,
-    .llseek = no_llseek,
 };
 
 #if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
@@ -475,7 +474,6 @@ static const struct file_operations afx_killer_fops = {
     .owner = THIS_MODULE,
     .open = afx_killer_open,
     .write = afx_killer_write,
-    .llseek = no_llseek,
 };
 
 static int __init afx_killer_init(void)

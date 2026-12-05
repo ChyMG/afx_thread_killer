@@ -30,6 +30,7 @@ jobs:
             branch: android15-6.6
           - kmi: 6.12-android16
             branch: android16-6.12
+            no_lto: true
           - kmi: 6.18-android17
             branch: android17-6.18
     steps:
@@ -50,6 +51,10 @@ jobs:
       - name: Build kernel
         run: |
           make -C kernel-src O="$PWD/out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LLVM=-18 gki_defconfig
+          if [ "${{ matrix.no_lto }}" = "true" ]; then
+            kernel-src/scripts/config --file out/.config -d LTO_CLANG -d LTO_CLANG_THIN -d LTO_CLANG_FULL -e LTO_NONE
+            make -C kernel-src O="$PWD/out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LLVM=-18 olddefconfig
+          fi
           make -C kernel-src O="$PWD/out" ARCH=arm64 CROSS_COMPILE=aarch64-linux-gnu- LLVM=-18 -j"$(nproc)" Image modules
 
       - name: Build module
