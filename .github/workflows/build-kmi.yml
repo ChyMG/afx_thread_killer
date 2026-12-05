@@ -38,8 +38,10 @@ jobs:
       - name: Install tools
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-18 lld-18 llvm-18 gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev python3 rsync cpio zstd dwarves kmod
-          sudo ln -sf /usr/bin/ld.lld-18 /usr/local/bin/ld.lld
+          sudo apt-get install -y clang-18 lld-18 llvm-18 gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu bc bison flex libssl-dev libelf-dev libdw-dev python3 rsync cpio zstd dwarves kmod
+          for tool in clang clang++ ld.lld llvm-ar llvm-nm llvm-objcopy llvm-objdump llvm-readelf llvm-strip; do
+            sudo ln -sf "/usr/bin/${tool}-18" "/usr/local/bin/${tool}"
+          done
 
       - name: Fetch Android common kernel
         run: |
