@@ -1,0 +1,380 @@
+#!/system/bin/sh
+
+MODDIR=""
+for candidate in /data/adb/modules/afx_thread_killer /data/adb/modules_update/afx_thread_killer; do
+    if [ -f "$candidate/config" ]; then
+        MODDIR="$candidate"
+        break
+    fi
+done
+[ -n "$MODDIR" ] || MODDIR=/data/adb/modules/afx_thread_killer
+CONFIG="$MODDIR/config"
+BIN="$MODDIR/afx_thread_killer"
+STOP_FLAG="$MODDIR/.webui-stopped"
+
+if [ ! -f "$CONFIG" ]; then
+    echo "找不到配置文件: $CONFIG"
+    exit 1
+fi
+
+get_value() {
+    key=$1
+    fallback=$2
+    value=$(sed -n "s/^[[:space:]]*$key[[:space:]]*=[[:space:]]*\"\{0,1\}\([^\"#]*\)\"\{0,1\}.*$/\1/p" "$CONFIG" 2>/dev/null | tail -n 1 | sed 's/[[:space:]]*$//')
+    [ -n "$value" ] || value=$fallback
+    printf '%s' "$value"
+}
+
+escape_value() {
+    printf '%s' "$1" | sed 's/\\/\\\\/g; s/"/\\"/g'
+}
+
+set_value() {
+    key=$1
+    value=$(escape_value "$2")
+    temp="$CONFIG.tmp.$$"
+    awk -v key="$key" -v value="$value" '
+        BEGIN { done = 0 }
+        {
+            if (match($0, "^[[:space:]]*" key "[[:space:]]*=")) {
+                if (!done) {
+                    print key "=\"" value "\""
+                    done = 1
+                }
+                next
+            }
+            print
+        }
+        END {
+            if (!done) {
+                print key "=\"" value "\""
+            }
+        }
+    ' "$CONFIG" > "$temp" && mv "$temp" "$CONFIG"
+}
+
+list_add() {
+    key=$1
+    item=$2
+    current=$(get_value "$key" "")
+    case ",$current," in
+        *",$item,"*) ;;
+        *) if [ -n "$current" ]; then set_value "$key" "$current,$item"; else set_value "$key" "$item"; fi ;;
+    esac
+}
+
+list_del() {
+    key=$1
+    item=$2
+    current=$(get_value "$key" "")
+    result=""
+    old_ifs=$IFS
+    IFS=,
+    for part in $current; do
+        [ "$part" = "$item" ] && continue
+        if [ -n "$result" ]; then result="$result,$part"; else result="$part"; fi
+    done
+    IFS=$old_ifs
+    set_value "$key" "$result"
+}
+
+pid_file() {
+    get_value PidFile /sdcard/AFX/AFXThreadKiller.pid
+}
+
+log_file() {
+    get_value LogFile /sdcard/AFX/AFXThreadKiller.log
+}
+
+read_pid() {
+    file=$(pid_file)
+    [ -f "$file" ] || return 1
+    cat "$file" 2>/dev/null | head -n 1 | tr -cd '0-9'
+}
+
+is_running() {
+    pid=$(read_pid)
+    [ -n "$pid" ] || return 1
+    kill -0 "$pid" 2>/dev/null || return 1
+    [ -r "/proc/$pid/cmdline" ] || return 1
+    tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null | grep -q afx_thread_killer || return 1
+    return 0
+}
+
+show_threads() {
+    pid=$1
+    if [ -d "/proc/$pid/task" ]; then
+        for task_dir in /proc/$pid/task/*; do
+            [ -r "$task_dir/comm" ] && cat "$task_dir/comm"
+        done
+    fi
+}
+
+show_status() {
+    mode=$(get_value Mode Enforcing)
+    lowmem=$(get_value LowMemMode true)
+    custom=$(get_value CustomMode false)
+    custom_ms=$(get_value CustomIntervalMs 500)
+    if is_running; then
+        pid=$(read_pid)
+        echo "状态：运行中"
+        echo "PID：$pid"
+        if [ "$mode" = "Permissive" ]; then
+            echo "模式：宽容 Permissive"
+        else
+            echo "模式：强制 Enforcing"
+        fi
+        if [ "$custom" = "true" ]; then
+            echo "扫描间隔：${custom_ms}ms（自定义）"
+        elif [ "$lowmem" = "true" ]; then
+            echo "扫描间隔：200ms（低内存）"
+        else
+            echo "扫描间隔：1000ms"
+        fi
+        if [ -c /dev/afx-killer ]; then echo "内核设备：/dev/afx-killer 已加载"; else echo "内核设备：未加载"; fi
+        echo "线程："
+        show_threads "$pid" | sed 's/^/  /'
+    else
+        echo "状态：已停止"
+        if [ -c /dev/afx-killer ]; then echo "内核设备：/dev/afx-killer 已加载"; else echo "内核设备：未加载"; fi
+    fi
+}
+
+show_config() {
+    echo "ZyPKills=$(get_value ZyPKills '')"
+    echo "NativeKills=$(get_value NativeKills '')"
+    echo "Mode=$(get_value Mode Enforcing)"
+    echo "Signal=$(get_value Signal -9)"
+    echo "LowMemMode=$(get_value LowMemMode true)"
+    echo "CustomMode=$(get_value CustomMode false)"
+    echo "CustomIntervalMs=$(get_value CustomIntervalMs 500)"
+    echo "Threads=$(get_value Threads 2)"
+    echo "No-includes=$(get_value 'No-includes' '')"
+    echo "LogFile=$(log_file)"
+    echo "PidFile=$(pid_file)"
+}
+
+start_service() {
+    rm -f "$STOP_FLAG"
+    if is_running; then
+        echo "服务已在运行，PID=$(read_pid)"
+        return 0
+    fi
+    if [ ! -x "$BIN" ]; then
+        echo "找不到可执行文件：$BIN"
+        return 1
+    fi
+    "$BIN" --daemon --config "$CONFIG"
+    sleep 1
+    if is_running; then
+        echo "服务已启动，PID=$(read_pid)"
+    else
+        echo "启动失败，请查看日志：$(log_file)"
+        return 1
+    fi
+}
+
+stop_service() {
+    : > "$STOP_FLAG"
+    if ! is_running; then
+        echo "服务未运行"
+        return 0
+    fi
+    pid=$(read_pid)
+    kill -TERM "$pid" 2>/dev/null
+    i=0
+    while [ "$i" -lt 20 ]; do
+        kill -0 "$pid" 2>/dev/null || break
+        sleep 0.1
+        i=$((i + 1))
+    done
+    if kill -0 "$pid" 2>/dev/null; then
+        kill -KILL "$pid" 2>/dev/null
+        sleep 0.2
+    fi
+    echo "服务已停止"
+}
+
+restart_service() {
+    : > "$STOP_FLAG"
+    if is_running; then
+        pid=$(read_pid)
+        kill -TERM "$pid" 2>/dev/null
+        i=0
+        while [ "$i" -lt 20 ]; do
+            kill -0 "$pid" 2>/dev/null || break
+            sleep 0.1
+            i=$((i + 1))
+        done
+        kill -KILL "$pid" 2>/dev/null
+    fi
+    rm -f "$STOP_FLAG"
+    if [ ! -x "$BIN" ]; then
+        echo "找不到可执行文件：$BIN"
+        return 1
+    fi
+    "$BIN" --daemon --config "$CONFIG"
+    sleep 1
+    if is_running; then
+        echo "服务已重启，PID=$(read_pid)"
+    else
+        echo "重启失败，请查看日志：$(log_file)"
+        return 1
+    fi
+}
+
+usage() {
+    cat <<'USAGE'
+用法：
+  atkctl 状态
+  atkctl 启动
+  atkctl 停止
+  atkctl 重启
+  atkctl 日志 [行数]
+  atkctl 配置
+  atkctl 模式 [强制|宽容]
+  atkctl 线程 <1-64>
+  atkctl 信号 <信号>
+  atkctl 排除 添加|删除 <名称>
+  atkctl 安卓 添加|删除 <包名>
+  atkctl 原生 添加|删除 <进程名>
+  atkctl 低内存 开|关
+  atkctl 自定义 开 [毫秒]|关
+
+修改配置后执行 atkctl 重启 生效。
+USAGE
+}
+
+command=$1
+[ -n "$command" ] || { usage; exit 1; }
+shift
+
+case "$command" in
+    状态|status)
+        show_status
+        ;;
+    启动|start)
+        start_service
+        ;;
+    停止|stop)
+        stop_service
+        ;;
+    重启|restart)
+        restart_service
+        ;;
+    日志|log)
+        lines=${1:-80}
+        file=$(log_file)
+        if [ -f "$file" ]; then tail -n "$lines" "$file"; else echo "日志文件不存在：$file"; fi
+        ;;
+    配置|config)
+        show_config
+        ;;
+    模式|mode)
+        if [ -z "$1" ]; then
+            current_mode=$(get_value Mode Enforcing)
+            if [ "$current_mode" = "Permissive" ]; then
+                echo "当前模式：宽容 Permissive"
+            else
+                echo "当前模式：强制 Enforcing"
+            fi
+        elif [ "$1" = "强制" ] || [ "$1" = "Enforcing" ] || [ "$1" = "enforcing" ]; then
+            set_value Mode Enforcing
+            echo "模式已设为：强制 Enforcing"
+        elif [ "$1" = "宽容" ] || [ "$1" = "Permissive" ] || [ "$1" = "permissive" ]; then
+            set_value Mode Permissive
+            echo "模式已设为：宽容 Permissive"
+        else
+            echo "未知模式：$1"
+            exit 1
+        fi
+        ;;
+    线程|threads)
+        [ -n "$1" ] || { echo "请输入线程数 1-64"; exit 1; }
+        if [ "$1" -ge 1 ] && [ "$1" -le 64 ]; then
+            set_value Threads "$1"
+            echo "线程数已设为：$1"
+        else
+            echo "线程数必须在 1 到 64 之间"
+            exit 1
+        fi
+        ;;
+    信号|signal)
+        [ -n "$1" ] || { echo "请输入信号，例如 -9 或 SIGKILL"; exit 1; }
+        set_value Signal "$1"
+        echo "信号已设为：$1"
+        ;;
+    排除|exclude)
+        action=$1
+        item=$2
+        [ -n "$item" ] || { echo "请输入名称"; exit 1; }
+        case "$action" in
+            添加|add) list_add No-includes "$item"; echo "已添加排除：$item" ;;
+            删除|del|remove) list_del No-includes "$item"; echo "已删除排除：$item" ;;
+            *) echo "用法：atkctl 排除 添加|删除 <名称>"; exit 1 ;;
+        esac
+        ;;
+    安卓|zygote|ZyP|zyp)
+        action=$1
+        item=$2
+        [ -n "$item" ] || { echo "请输入包名"; exit 1; }
+        case "$action" in
+            添加|add) list_add ZyPKills "$item"; echo "已添加安卓目标：$item" ;;
+            删除|del|remove) list_del ZyPKills "$item"; echo "已删除安卓目标：$item" ;;
+            *) echo "用法：atkctl 安卓 添加|删除 <包名>"; exit 1 ;;
+        esac
+        ;;
+    原生|native|Native)
+        action=$1
+        item=$2
+        [ -n "$item" ] || { echo "请输入进程名"; exit 1; }
+        case "$action" in
+            添加|add) list_add NativeKills "$item"; echo "已添加原生目标：$item" ;;
+            删除|del|remove) list_del NativeKills "$item"; echo "已删除原生目标：$item" ;;
+            *) echo "用法：atkctl 原生 添加|删除 <进程名>"; exit 1 ;;
+        esac
+        ;;
+    低内存|lowmem)
+        case "$1" in
+            开|on|true)
+                set_value LowMemMode true
+                set_value CustomMode false
+                echo "已开启低内存模式（200ms），自定义模式已关闭"
+                ;;
+            关|off|false)
+                set_value LowMemMode false
+                echo "已关闭低内存模式"
+                ;;
+            *) echo "用法：atkctl 低内存 开|关"; exit 1 ;;
+        esac
+        ;;
+    自定义|custom)
+        case "$1" in
+            开|on|true)
+                set_value CustomMode true
+                set_value LowMemMode false
+                if [ -n "$2" ]; then
+                    if [ "$2" -ge 0 ] && [ "$2" -le 60000 ]; then
+                        set_value CustomIntervalMs "$2"
+                    else
+                        echo "自定义间隔必须在 0 到 60000 毫秒之间"
+                        exit 1
+                    fi
+                fi
+                echo "已开启自定义模式（$(get_value CustomIntervalMs 500)ms），低内存模式已关闭"
+                ;;
+            关|off|false)
+                set_value CustomMode false
+                echo "已关闭自定义模式"
+                ;;
+            *) echo "用法：atkctl 自定义 开 [毫秒]|关"; exit 1 ;;
+        esac
+        ;;
+    帮助|help|-h|--help)
+        usage
+        ;;
+    *)
+        usage
+        exit 1
+        ;;
+esac
