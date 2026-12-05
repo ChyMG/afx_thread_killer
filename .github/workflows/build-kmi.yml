@@ -19,18 +19,18 @@ jobs:
           - kmi: 5.10-android12
             branch: android12-5.10
           - kmi: 5.10-android13
+            no_lto: true
             branch: android13-5.10
           - kmi: 5.15-android13
+            no_lto: true
             branch: android13-5.15
           - kmi: 5.15-android14
+            no_lto: true
             branch: android14-5.15
           - kmi: 6.1-android14
             branch: android14-6.1
           - kmi: 6.6-android15
             branch: android15-6.6
-          - kmi: 6.12-android16
-            branch: android16-6.12
-            no_lto: true
           - kmi: 6.18-android17
             branch: android17-6.18
     steps:
