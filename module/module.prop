@@ -1,6 +1,6 @@
 id=afx_thread_killer
 name=AFX Thread Killer
-version=3.2
-versionCode=32
+version=3.3
+versionCode=33
 author=AFX
-description=User-space scheduler with kernel-level kill execution (KO/KPM), ZyP/Native target lists, Enforcing/Permissive modes, WebUI and atkctl. KPM is a single cross-version module and is not auto-loaded. KO is used for 6.6-android15 and 5.10-android12 when allowed. Common other KMIs and signature-enforced kernels use the single cross-version Ksud KPM control backend. Status is reported via module description.
+description=User-space scheduler with kernel-level kill execution (KO/KPM), ZyP/Native target lists, Enforcing/Permissive modes, WebUI and atkctl. KPM is a single cross-version module and is not auto-loaded. KO is included for 5.10-android12/13, 5.15-android13/14, 6.1-android14, 6.6-android15 and 6.18-android17. Other KMIs and signature-enforced kernels use the single cross-version Ksud KPM control backend.
