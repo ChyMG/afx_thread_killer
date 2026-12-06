@@ -116,4 +116,21 @@
     <string name="config_save_restart">保存并重启</string>
     <string name="config_saved">配置已保存</string>
     <string name="config_save_failed">配置保存失败</string>
+
+    <string name="config_section_mode">运行设置</string>
+    <string name="config_enforcing">强制模式</string>
+    <string name="config_enforcing_summary">开启为 Enforcing，关闭为 Permissive。</string>
+    <string name="config_low_mem">低内存模式</string>
+    <string name="config_low_mem_summary">降低扫描频率，减少资源占用。</string>
+    <string name="config_custom_mode">自定义扫描间隔</string>
+    <string name="config_custom_mode_summary">开启后使用下方的间隔值。</string>
+    <string name="config_interval">扫描间隔</string>
+    <string name="config_interval_summary">毫秒，仅自定义模式生效。</string>
+    <string name="config_threads">工作线程数</string>
+    <string name="config_threads_summary">1–64</string>
+    <string name="config_signal">终止信号</string>
+    <string name="config_signal_summary">发送给目标进程的信号。</string>
+    <string name="config_android_targets">Android 目标</string>
+    <string name="config_native_targets">Native 目标</string>
+    <string name="config_targets_summary">多个值请用英文逗号分隔。</string>
 </resources>

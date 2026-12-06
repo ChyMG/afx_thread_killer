@@ -118,4 +118,21 @@
     <string name="config_save_restart">Save &amp; restart</string>
     <string name="config_saved">Configuration saved</string>
     <string name="config_save_failed">Configuration save failed</string>
+
+    <string name="config_section_mode">Runtime</string>
+    <string name="config_enforcing">Enforcing mode</string>
+    <string name="config_enforcing_summary">On: Enforcing. Off: Permissive.</string>
+    <string name="config_low_mem">Low memory mode</string>
+    <string name="config_low_mem_summary">Reduce scan frequency to save resources.</string>
+    <string name="config_custom_mode">Custom scan interval</string>
+    <string name="config_custom_mode_summary">Use the interval below when enabled.</string>
+    <string name="config_interval">Scan interval</string>
+    <string name="config_interval_summary">Milliseconds; only used in custom mode.</string>
+    <string name="config_threads">Worker threads</string>
+    <string name="config_threads_summary">1–64</string>
+    <string name="config_signal">Kill signal</string>
+    <string name="config_signal_summary">Signal sent to target processes.</string>
+    <string name="config_android_targets">Android targets</string>
+    <string name="config_native_targets">Native targets</string>
+    <string name="config_targets_summary">Separate multiple values with commas.</string>
 </resources>
