@@ -29,8 +29,8 @@ fun BottomBarMaterial() {
 
     val items = listOf(
         Triple(R.string.home, Icons.Filled.Home, Icons.Outlined.Home),
-        Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings),
-        Triple(R.string.config, Icons.Filled.Tune, Icons.Outlined.Tune)
+        Triple(R.string.config, Icons.Filled.Tune, Icons.Outlined.Tune),
+        Triple(R.string.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
     )
 
     FlexibleBottomAppBar(

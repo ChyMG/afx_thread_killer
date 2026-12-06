@@ -239,4 +239,47 @@ fi
             output = result.output,
         )
     }
+
+    suspend fun unloadKo(): LoadResult = withContext(Dispatchers.IO) {
+        val script = FIND_MODULE + """
+if [ -z "${'$'}MOD" ]; then echo "NO_MODULE"; exit 2; fi
+if [ ! -d /sys/module/afx_killer ]; then echo "NOT_LOADED"; exit 0; fi
+if [ -x /data/adb/ksud ]; then
+  /data/adb/ksud rmmod afx_killer 2>&1
+  RC=${'$'}?
+  if [ ! -d /sys/module/afx_killer ]; then echo "UNLOADED"; exit 0; fi
+fi
+rmmod afx_killer 2>&1
+RC=${'$'}?
+if [ ! -d /sys/module/afx_killer ]; then echo "UNLOADED"; exit 0; fi
+exit "${'$'}RC"
+"""
+        val result = RootShell.run(script, timeoutSeconds = 30)
+        LoadResult(
+            success = result.success,
+            message = if (result.success) "KO 卸载成功" else "KO 卸载失败",
+            output = result.output,
+        )
+    }
+
+    suspend fun unloadKpm(): LoadResult = withContext(Dispatchers.IO) {
+        val script = FIND_MODULE + """
+if [ -z "${'$'}MOD" ]; then echo "NO_MODULE"; exit 2; fi
+KS=""
+if [ -x /data/adb/ksud ]; then KS=/data/adb/ksud
+elif command -v ksud >/dev/null 2>&1; then KS=${'$'}(command -v ksud); fi
+if [ -z "${'$'}KS" ]; then echo "NO_KSUD"; exit 2; fi
+if ! "${'$'}KS" kpm info $KPM_MODULE >/dev/null 2>&1; then echo "NOT_LOADED"; exit 0; fi
+"${'$'}KS" kpm unload $KPM_MODULE 2>&1
+RC=${'$'}?
+if ! "${'$'}KS" kpm info $KPM_MODULE >/dev/null 2>&1; then echo "UNLOADED"; exit 0; fi
+exit "${'$'}RC"
+"""
+        val result = RootShell.run(script, timeoutSeconds = 30)
+        LoadResult(
+            success = result.success,
+            message = if (result.success) "KPM 卸载成功" else "KPM 卸载失败",
+            output = result.output,
+        )
+    }
 }

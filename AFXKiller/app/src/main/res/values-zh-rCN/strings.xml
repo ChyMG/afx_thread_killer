@@ -133,4 +133,9 @@
     <string name="config_android_targets">Android 目标</string>
     <string name="config_native_targets">Native 目标</string>
     <string name="config_targets_summary">多个值请用英文逗号分隔。</string>
+
+    <string name="unload">卸载</string>
+    <string name="home_status_backend">当前 %1$s %2$s · 点击进入手动加载</string>
+    <string name="manual_blocked_kpm">KPM 已加载，需先卸载。</string>
+    <string name="manual_blocked_ko">KO 已加载，需先卸载。</string>
 </resources>

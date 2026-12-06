@@ -135,4 +135,9 @@
     <string name="config_android_targets">Android targets</string>
     <string name="config_native_targets">Native targets</string>
     <string name="config_targets_summary">Separate multiple values with commas.</string>
+
+    <string name="unload">Unload</string>
+    <string name="home_status_backend">Loaded %1$s %2$s · tap to manage</string>
+    <string name="manual_blocked_kpm">KPM is loaded; unload it first.</string>
+    <string name="manual_blocked_ko">KO is loaded; unload it first.</string>
 </resources>

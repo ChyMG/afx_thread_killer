@@ -34,7 +34,12 @@ object AfxNotifications {
         Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
             context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED
 
-    fun showLoadResult(context: Context, result: LoadResult) {
+    fun showResult(
+        context: Context,
+        result: LoadResult,
+        successText: String,
+        failureText: String,
+    ) {
         ensureChannel(context)
         if (!canNotify(context)) return
         val manager = context.getSystemService(NotificationManager::class.java) ?: return
@@ -49,7 +54,7 @@ object AfxNotifications {
         val builder = Notification.Builder(context, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.stat_notify_sync)
             .setContentTitle(context.getString(R.string.app_name))
-            .setContentText(if (result.success) "加载成功" else "加载失败")
+            .setContentText(if (result.success) successText else failureText)
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
         if (!detail.isNullOrBlank()) {

@@ -89,8 +89,8 @@ import top.yukonga.miuix.kmp.utils.scrollEndHaptic
 private enum class LoadTarget { KO, KPM }
 
 private data class ManualActions(
-    val onLoadKo: () -> Unit,
-    val onLoadKpm: () -> Unit,
+    val onToggleKo: () -> Unit,
+    val onToggleKpm: () -> Unit,
     val onGrantRoot: () -> Unit,
 )
 
@@ -132,25 +132,46 @@ fun ManualLoadScreen() {
         loaded = true
     }
 
-    fun load(target: LoadTarget) {
+    fun runOperation(target: LoadTarget, unload: Boolean) {
         if (busy != null) return
+        if (!unload) {
+            if (target == LoadTarget.KO && snapshot.kpmLoaded) {
+                result = LoadResult(false, "KPM 已加载，请先卸载 KPM")
+                return
+            }
+            if (target == LoadTarget.KPM && snapshot.koLoaded) {
+                result = LoadResult(false, "KO 已加载，请先卸载 KO")
+                return
+            }
+        }
         busy = target
         result = null
         scope.launch {
-            val loadResult = when (target) {
-                LoadTarget.KO -> AfxRepository.loadKo()
-                LoadTarget.KPM -> AfxRepository.loadKpm()
+            val operationResult = when {
+                unload && target == LoadTarget.KO -> AfxRepository.unloadKo()
+                unload && target == LoadTarget.KPM -> AfxRepository.unloadKpm()
+                target == LoadTarget.KO -> AfxRepository.loadKo()
+                else -> AfxRepository.loadKpm()
             }
-            AfxNotifications.showLoadResult(context, loadResult)
-            result = loadResult
+            AfxNotifications.showResult(
+                context = context,
+                result = operationResult,
+                successText = if (unload) "卸载成功" else "加载成功",
+                failureText = if (unload) "卸载失败" else "加载失败",
+            )
+            result = operationResult
             snapshot = AfxRepository.snapshot()
             busy = null
         }
     }
 
     val actions = ManualActions(
-        onLoadKo = { load(LoadTarget.KO) },
-        onLoadKpm = { load(LoadTarget.KPM) },
+        onToggleKo = {
+            runOperation(LoadTarget.KO, unload = snapshot.koLoaded)
+        },
+        onToggleKpm = {
+            runOperation(LoadTarget.KPM, unload = snapshot.kpmLoaded)
+        },
         onGrantRoot = {
             scope.launch {
                 if (AfxRepository.requestRoot()) {
@@ -185,6 +206,8 @@ private fun ManualLoadMiuix(
     val scrollBehavior = MiuixScrollBehavior()
     val backdrop = rememberBlurBackdrop(LocalEnableBlur.current)
     val barColor = if (backdrop != null) Color.Transparent else MiuixTheme.colorScheme.surface
+    val koBlocked = snapshot.kpmLoaded && !snapshot.koLoaded
+    val kpmBlocked = snapshot.koLoaded && !snapshot.kpmLoaded
     MiuixScaffold(
         topBar = {
             BlurredBar(backdrop) {
@@ -255,9 +278,11 @@ private fun ManualLoadMiuix(
                                         R.string.manual_load_ko_summary,
                                         snapshot.kmi.ifBlank { "—" },
                                         if (snapshot.koLoaded) stringResource(R.string.loaded) else stringResource(R.string.not_loaded),
-                                    ),
+                                    ) + if (koBlocked) "\n" + stringResource(R.string.manual_blocked_kpm) else "",
+                                    loaded = snapshot.koLoaded,
+                                    enabled = snapshot.koLoaded || !snapshot.kpmLoaded,
                                     loading = busy == LoadTarget.KO,
-                                    onClick = actions.onLoadKo,
+                                    onClick = actions.onToggleKo,
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
@@ -268,9 +293,11 @@ private fun ManualLoadMiuix(
                                     summary = stringResource(
                                         R.string.manual_load_kpm_summary,
                                         if (snapshot.kpmLoaded) stringResource(R.string.loaded) else stringResource(R.string.not_loaded),
-                                    ),
+                                    ) + if (kpmBlocked) "\n" + stringResource(R.string.manual_blocked_ko) else "",
+                                    loaded = snapshot.kpmLoaded,
+                                    enabled = snapshot.kpmLoaded || !snapshot.koLoaded,
                                     loading = busy == LoadTarget.KPM,
-                                    onClick = actions.onLoadKpm,
+                                    onClick = actions.onToggleKpm,
                                 )
                             }
                             ResultMiuix(result)
@@ -288,6 +315,8 @@ private fun LoadRowMiuix(
     icon: ImageVector,
     title: String,
     summary: String,
+    loaded: Boolean,
+    enabled: Boolean,
     loading: Boolean,
     onClick: () -> Unit,
 ) {
@@ -304,9 +333,13 @@ private fun LoadRowMiuix(
         },
         endActions = {
             MiuixTextButton(
-                text = if (loading) stringResource(R.string.loading) else stringResource(R.string.load),
+                text = when {
+                    loading -> stringResource(R.string.loading)
+                    loaded -> stringResource(R.string.unload)
+                    else -> stringResource(R.string.load)
+                },
                 onClick = onClick,
-                enabled = !loading,
+                enabled = enabled && !loading,
             )
         },
     )
@@ -341,6 +374,8 @@ private fun ManualLoadMaterial(
 ) {
     val navigator = LocalNavigator.current
     val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior(rememberTopAppBarState())
+    val koBlocked = snapshot.kpmLoaded && !snapshot.koLoaded
+    val kpmBlocked = snapshot.koLoaded && !snapshot.kpmLoaded
     Scaffold(
         topBar = {
             LargeFlexibleTopAppBar(
@@ -403,9 +438,11 @@ private fun ManualLoadMaterial(
                                     R.string.manual_load_ko_summary,
                                     snapshot.kmi.ifBlank { "—" },
                                     if (snapshot.koLoaded) stringResource(R.string.loaded) else stringResource(R.string.not_loaded),
-                                ),
+                                ) + if (koBlocked) "\n" + stringResource(R.string.manual_blocked_kpm) else "",
+                                loaded = snapshot.koLoaded,
+                                enabled = snapshot.koLoaded || !snapshot.kpmLoaded,
                                 loading = busy == LoadTarget.KO,
-                                onClick = actions.onLoadKo,
+                                onClick = actions.onToggleKo,
                             )
                         },
                         {
@@ -414,9 +451,11 @@ private fun ManualLoadMaterial(
                                 summary = stringResource(
                                     R.string.manual_load_kpm_summary,
                                     if (snapshot.kpmLoaded) stringResource(R.string.loaded) else stringResource(R.string.not_loaded),
-                                ),
+                                ) + if (kpmBlocked) "\n" + stringResource(R.string.manual_blocked_ko) else "",
+                                loaded = snapshot.kpmLoaded,
+                                enabled = snapshot.kpmLoaded || !snapshot.koLoaded,
                                 loading = busy == LoadTarget.KPM,
-                                onClick = actions.onLoadKpm,
+                                onClick = actions.onToggleKpm,
                             )
                         },
                     ),
@@ -432,6 +471,8 @@ private fun ManualLoadMaterial(
 private fun ManualRowMaterial(
     title: String,
     summary: String,
+    loaded: Boolean,
+    enabled: Boolean,
     loading: Boolean,
     onClick: () -> Unit,
 ) {
@@ -445,8 +486,14 @@ private fun ManualRowMaterial(
             )
         },
         trailingContent = {
-            TextButton(onClick = onClick, enabled = !loading) {
-                Text(if (loading) stringResource(R.string.loading) else stringResource(R.string.load))
+            TextButton(onClick = onClick, enabled = enabled && !loading) {
+                Text(
+                    when {
+                        loading -> stringResource(R.string.loading)
+                        loaded -> stringResource(R.string.unload)
+                        else -> stringResource(R.string.load)
+                    }
+                )
             }
         },
     )

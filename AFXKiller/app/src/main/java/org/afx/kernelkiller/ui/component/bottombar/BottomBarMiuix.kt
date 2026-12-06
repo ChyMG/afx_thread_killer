@@ -120,6 +120,6 @@ enum class BottomBarDestination(
     val icon: ImageVector,
 ) {
     Home(R.string.home, Icons.Rounded.Cottage),
-    Setting(R.string.settings, Icons.Rounded.Settings),
-    Config(R.string.config, Icons.Rounded.Tune)
+    Config(R.string.config, Icons.Rounded.Tune),
+    Setting(R.string.settings, Icons.Rounded.Settings)
 }

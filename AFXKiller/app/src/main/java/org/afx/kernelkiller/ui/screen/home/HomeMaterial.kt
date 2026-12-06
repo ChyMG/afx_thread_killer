@@ -167,7 +167,15 @@ private fun StatusCardMaterial(snapshot: ModuleSnapshot, onClick: () -> Unit) {
                     color = contentColor,
                 )
                 Text(
-                    text = snapshot.statusDetail,
+                    text = if (running && snapshot.activeBackend != null) {
+                        stringResource(
+                            R.string.home_status_backend,
+                            snapshot.activeBackend!!,
+                            snapshot.activeVersion.orEmpty(),
+                        )
+                    } else {
+                        snapshot.statusDetail
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     color = contentColor.copy(alpha = 0.72f),
                 )
@@ -178,11 +186,7 @@ private fun StatusCardMaterial(snapshot: ModuleSnapshot, onClick: () -> Unit) {
 
 @Composable
 private fun InfoCardMaterial(snapshot: ModuleSnapshot) {
-    val backend = when {
-        snapshot.koLoaded -> "KO"
-        snapshot.kpmLoaded -> "KPM"
-        else -> "NONE"
-    }
+    val backend = snapshot.activeBackend ?: "NONE"
     SegmentedColumn(
         content = buildList {
             if (backend != "KPM") {

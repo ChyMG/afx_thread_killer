@@ -186,7 +186,15 @@ private fun StatusCard(state: HomeUiState, onClick: () -> Unit) {
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = state.snapshot.statusDetail,
+                        text = if (running && state.snapshot.activeBackend != null) {
+                            stringResource(
+                                R.string.home_status_backend,
+                                state.snapshot.activeBackend!!,
+                                state.snapshot.activeVersion.orEmpty(),
+                            )
+                        } else {
+                            state.snapshot.statusDetail
+                        },
                         fontSize = 13.sp,
                         color = when {
                             failed -> Color(0xFFB3261E)
@@ -209,11 +217,7 @@ private fun InfoCard(state: HomeUiState) {
                 .fillMaxWidth()
                 .padding(16.dp),
         ) {
-            val backend = when {
-                snapshot.koLoaded -> "KO"
-                snapshot.kpmLoaded -> "KPM"
-                else -> "NONE"
-            }
+            val backend = snapshot.activeBackend ?: "NONE"
             if (backend != "KPM") {
                 InfoRow(
                     icon = Icons.Filled.Extension,

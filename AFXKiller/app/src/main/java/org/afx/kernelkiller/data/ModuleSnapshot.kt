@@ -21,6 +21,22 @@ data class ModuleSnapshot(
     val daemonRunning: Boolean = false,
     val error: String? = null,
 ) {
+    val activeBackend: String?
+        get() = when {
+            koLoaded && !kpmLoaded -> "KO"
+            kpmLoaded && !koLoaded -> "KPM"
+            koLoaded -> "KO"
+            kpmLoaded -> "KPM"
+            else -> null
+        }
+
+    val activeVersion: String?
+        get() = when (activeBackend) {
+            "KO" -> koVersion
+            "KPM" -> kpmVersion
+            else -> null
+        }
+
     val statusDetail: String
         get() = when (status) {
             ModuleStatus.FAILED -> "所有内核模块均加载失败"

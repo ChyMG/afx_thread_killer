@@ -27,6 +27,7 @@
 #include <sys/prctl.h>
 #include <sys/signalfd.h>
 #include <sys/stat.h>
+#include <sys/wait.h>
 #include <thread>
 #include <unistd.h>
 #include <unordered_map>
@@ -43,6 +44,7 @@ namespace {
 
 constexpr int kStartupGraceMs = 800;
 constexpr int kSubmitCooldownMs = 500;
+constexpr int kForceStopCooldownMs = 3000;
 
 struct SharedState {
     std::mutex mutex;
@@ -184,6 +186,57 @@ bool targetExcluded(const std::string& target, const std::vector<std::string>& e
     return false;
 }
 
+bool forceStopPackage(const std::string& package, std::string& error)
+{
+    if (package.empty()) {
+        error = "empty package";
+        return false;
+    }
+
+    const pid_t child = fork();
+    if (child < 0) {
+        error = std::string("fork failed: ") + std::strerror(errno);
+        return false;
+    }
+    if (child == 0) {
+        execl("/system/bin/cmd", "cmd", "activity", "force-stop", package.c_str(),
+              static_cast<char*>(nullptr));
+        execl("/system/bin/am", "am", "force-stop", package.c_str(),
+              static_cast<char*>(nullptr));
+        _exit(127);
+    }
+
+    int status = 0;
+    bool finished = false;
+    for (int attempt = 0; attempt < 50; ++attempt) {
+        const pid_t result = waitpid(child, &status, WNOHANG);
+        if (result == child) {
+            finished = true;
+            break;
+        }
+        if (result < 0 && errno != EINTR) {
+            error = std::string("waitpid failed: ") + std::strerror(errno);
+            return false;
+        }
+        std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    }
+    if (!finished) {
+        kill(child, SIGKILL);
+        waitpid(child, &status, 0);
+        error = "force-stop timeout";
+        return false;
+    }
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+        return true;
+    }
+    if (WIFEXITED(status)) {
+        error = "force-stop exit " + std::to_string(WEXITSTATUS(status));
+    } else {
+        error = "force-stop terminated";
+    }
+    return false;
+}
+
 void computeActiveTargets(const Config& config, const std::vector<std::string>& foreground,
                           std::vector<std::string>& zygoteTargets,
                           std::vector<std::string>& nativeTargets)
@@ -245,8 +298,8 @@ void applyActiveTargets(SharedState& state, Logger& logger, const Config& config
 
     for (const std::string& target : zygoteTargets) {
         if (oldZygoteSet.count(target) == 0) {
-            logger.info("ZyP 目标进入后台，已启用杀死: " + target,
-                        "zygote target in background; killing enabled: " + target);
+            logger.info("ZyP 目标进入后台，已启用 force-stop: " + target,
+                        "zygote target in background; force-stop enabled: " + target);
         }
     }
     for (const std::string& target : nativeTargets) {
@@ -289,6 +342,7 @@ void scannerLoop(SharedState& state, KillQueue& queue, Logger& logger, int index
     logger.info(threadName + " 已启动", threadName + " started");
 
     std::unordered_map<pid_t, std::chrono::steady_clock::time_point> firstSeen;
+    std::unordered_map<std::string, std::chrono::steady_clock::time_point> lastForceStop;
 
     while (!state.stop.load(std::memory_order_relaxed)) {
         try {
@@ -346,7 +400,22 @@ void scannerLoop(SharedState& state, KillQueue& queue, Logger& logger, int index
                     if (!zygoteKillAllowed(process.pid, snapshot.enforcing)) {
                         continue;
                     }
-                    queue.push(process.pid, process.name, true);
+                    const std::string package = basePackage(process.name);
+                    auto last = lastForceStop.find(package);
+                    if (last != lastForceStop.end() &&
+                        std::chrono::duration_cast<std::chrono::milliseconds>(now - last->second).count() <
+                            kForceStopCooldownMs) {
+                        continue;
+                    }
+                    lastForceStop[package] = now;
+                    std::string forceStopError;
+                    if (forceStopPackage(package, forceStopError)) {
+                        logger.info("已强制停止应用: " + package,
+                                    "force-stopped package: " + package);
+                    } else {
+                        logger.warn("强制停止失败 " + package + ": " + forceStopError,
+                                    "force-stop failed for " + package + ": " + forceStopError);
+                    }
                     continue;
                 }
 
@@ -357,6 +426,9 @@ void scannerLoop(SharedState& state, KillQueue& queue, Logger& logger, int index
 
             if (firstSeen.size() > 4096) {
                 firstSeen.clear();
+            }
+            if (lastForceStop.size() > 1024) {
+                lastForceStop.clear();
             }
 
             std::unique_lock<std::mutex> lock(state.mutex);
