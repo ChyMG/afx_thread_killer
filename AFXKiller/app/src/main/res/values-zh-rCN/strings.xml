@@ -104,4 +104,16 @@
     <string name="load_failed">加载失败</string>
     <string name="notification_channel">模块加载</string>
     <string name="notification_channel_summary">手动加载内核模块后的结果通知。</string>
+
+    <string name="config">配置</string>
+    <string name="home_status_no_root">权限未给予</string>
+    <string name="root_permission_title">需要 Root 权限</string>
+    <string name="root_permission_summary">AFXKiller 需要 Root 权限才能加载内核模块和修改配置。</string>
+    <string name="root_permission_grant">去授权</string>
+    <string name="config_title">模块配置</string>
+    <string name="config_summary">修改后保存并重启服务生效。</string>
+    <string name="config_reload">重新读取</string>
+    <string name="config_save_restart">保存并重启</string>
+    <string name="config_saved">配置已保存</string>
+    <string name="config_save_failed">配置保存失败</string>
 </resources>

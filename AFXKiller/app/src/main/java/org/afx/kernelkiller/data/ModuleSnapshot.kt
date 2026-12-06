@@ -2,6 +2,7 @@ package org.afx.kernelkiller.data
 
 enum class ModuleStatus {
     RUNNING,
+    NO_ROOT,
     NOT_INSTALLED,
     FAILED,
     UNKNOWN,
@@ -23,6 +24,7 @@ data class ModuleSnapshot(
     val statusDetail: String
         get() = when (status) {
             ModuleStatus.FAILED -> "所有内核模块均加载失败"
+            ModuleStatus.NO_ROOT -> "点击卡片授予 Root 权限"
             ModuleStatus.NOT_INSTALLED -> "未检测到 AFX Thread Killer 模块"
             ModuleStatus.RUNNING -> "点击进入手动加载"
             ModuleStatus.UNKNOWN -> "正在读取模块状态"

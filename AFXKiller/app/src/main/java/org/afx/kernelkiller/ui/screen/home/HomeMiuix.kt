@@ -21,12 +21,12 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
-import androidx.compose.material.icons.filled.Android
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircleOutline
+import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -109,7 +109,7 @@ fun HomePagerMiuix(
                                 level = WarningLevel.Notice,
                             )
                         }
-                        StatusCard(state = state, onClick = actions.onManualLoadClick)
+                        StatusCard(state = state, onClick = actions.onStatusClick)
                         InfoCard(state = state)
                         LearnMoreCard(onOpenUrl = actions.onOpenUrl)
                     }
@@ -125,19 +125,23 @@ private fun StatusCard(state: HomeUiState, onClick: () -> Unit) {
     val status = state.snapshot.status
     val running = status == ModuleStatus.RUNNING
     val failed = status == ModuleStatus.FAILED
+    val noRoot = status == ModuleStatus.NO_ROOT
     val iconColor = when {
         running -> Color(0xFF36D167)
         failed -> Color(0xFFF72727)
+        noRoot -> Color(0xFFE5A000)
         else -> Color(0xFF8A8A8A)
     }
     val containerColor = when {
         running -> Color(0xFFDFFAE4)
         failed -> Color(0xFFF8E2E2)
+        noRoot -> Color(0xFFFFF3D6)
         else -> Color(0xFFF0F0F0)
     }
     val textColor = Color(0xFF111111)
     val title = when (status) {
         ModuleStatus.RUNNING -> stringResource(R.string.home_status_running)
+        ModuleStatus.NO_ROOT -> stringResource(R.string.home_status_no_root)
         ModuleStatus.NOT_INSTALLED -> stringResource(R.string.home_status_not_installed)
         ModuleStatus.FAILED -> stringResource(R.string.home_status_failed)
         ModuleStatus.UNKNOWN -> stringResource(R.string.processing)
@@ -158,7 +162,11 @@ private fun StatusCard(state: HomeUiState, onClick: () -> Unit) {
             ) {
                 Icon(
                     modifier = Modifier.size(110.dp),
-                    imageVector = if (running) Icons.Rounded.CheckCircleOutline else Icons.Rounded.Cancel,
+                    imageVector = when {
+                        running -> Icons.Rounded.CheckCircleOutline
+                        noRoot -> Icons.Rounded.ErrorOutline
+                        else -> Icons.Rounded.Cancel
+                    },
                     tint = iconColor,
                     contentDescription = null,
                 )
@@ -180,7 +188,11 @@ private fun StatusCard(state: HomeUiState, onClick: () -> Unit) {
                     Text(
                         text = state.snapshot.statusDetail,
                         fontSize = 13.sp,
-                        color = if (failed) Color(0xFFB3261E) else textColor.copy(alpha = 0.7f),
+                        color = when {
+                            failed -> Color(0xFFB3261E)
+                            noRoot -> Color(0xFF8A5A00)
+                            else -> textColor.copy(alpha = 0.7f)
+                        },
                     )
                 }
             }
@@ -197,18 +209,27 @@ private fun InfoCard(state: HomeUiState) {
                 .fillMaxWidth()
                 .padding(16.dp),
         ) {
+            val backend = when {
+                snapshot.koLoaded -> "KO"
+                snapshot.kpmLoaded -> "KPM"
+                else -> "NONE"
+            }
+            if (backend != "KPM") {
+                InfoRow(
+                    icon = Icons.Filled.Extension,
+                    title = stringResource(R.string.home_ko_version),
+                    content = snapshot.koVersion,
+                )
+            }
+            if (backend != "KO") {
+                InfoRow(
+                    icon = Icons.Filled.Extension,
+                    title = stringResource(R.string.home_kpm_version),
+                    content = snapshot.kpmVersion,
+                )
+            }
             InfoRow(
                 icon = Icons.Filled.Memory,
-                title = stringResource(R.string.home_kpm_version),
-                content = snapshot.kpmVersion,
-            )
-            InfoRow(
-                icon = Icons.Filled.Extension,
-                title = stringResource(R.string.home_ko_version),
-                content = snapshot.koVersion,
-            )
-            InfoRow(
-                icon = Icons.Filled.Android,
                 title = stringResource(R.string.home_kernel_version),
                 content = snapshot.kernelVersion,
             )

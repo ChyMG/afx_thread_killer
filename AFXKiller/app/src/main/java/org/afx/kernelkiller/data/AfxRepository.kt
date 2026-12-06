@@ -39,6 +39,22 @@ object AfxRepository {
     private const val MODULE_ID = "afx_thread_killer"
     private const val KPM_MODULE = "afx_killer"
 
+    private fun deviceModel(): String =
+        listOf(Build.MANUFACTURER, Build.MODEL)
+            .filter { it.isNotBlank() }
+            .joinToString(" ")
+            .replaceFirstChar { it.titlecase() }
+
+    private fun kernelRelease(): String =
+        System.getProperty("os.version").orEmpty().ifBlank { "—" }
+
+    private fun shellQuote(value: String): String = "'" + value.replace("'", "'\\''") + "'"
+
+    suspend fun requestRoot(): Boolean {
+        val result = RootShell.run("id -u", timeoutSeconds = 60)
+        return result.success && result.stdout.trim() == "0"
+    }
+
     private const val FIND_MODULE = """
 MOD=""
 for d in /data/adb/modules/$MODULE_ID /data/adb/module/$MODULE_ID /data/adb/modules_update/$MODULE_ID; do
@@ -47,6 +63,16 @@ done
 """
 
     suspend fun snapshot(): ModuleSnapshot = withContext(Dispatchers.IO) {
+        val root = RootShell.run("id -u", timeoutSeconds = 60)
+        if (!root.success || root.stdout.trim() != "0") {
+            return@withContext ModuleSnapshot(
+                status = ModuleStatus.NO_ROOT,
+                kernelVersion = kernelRelease(),
+                deviceModel = deviceModel(),
+                kmi = Kmi.detect().orEmpty(),
+                error = root.stderr.takeIf { it.isNotBlank() } ?: "Root 权限未授予",
+            )
+        }
         val script = FIND_MODULE + """
 if [ -z "${'$'}MOD" ] || [ ! -f "${'$'}MOD/module.prop" ]; then
   echo "INSTALLED=0"
@@ -106,10 +132,7 @@ fi
             kpmVersion = values["KPM_VERSION"].orEmpty().ifBlank { "—" },
             koVersion = values["MODVERSION"].orEmpty().ifBlank { "—" },
             kernelVersion = values["KERNEL"].orEmpty().ifBlank { "—" },
-            deviceModel = listOf(Build.MANUFACTURER, Build.MODEL)
-                .filter { it.isNotBlank() }
-                .joinToString(" ")
-                .replaceFirstChar { it.titlecase() },
+            deviceModel = deviceModel(),
             moduleDir = values["MODDIR"].orEmpty(),
             kmi = Kmi.detect().orEmpty(),
             koLoaded = values["KO_LOADED"] == "1",
@@ -183,6 +206,36 @@ exit "${'$'}RC"
         LoadResult(
             success = result.success,
             message = if (result.success) "KPM 加载成功" else "KPM 加载失败",
+            output = result.output,
+        )
+    }
+
+    suspend fun readConfig(): String = withContext(Dispatchers.IO) {
+        val script = FIND_MODULE + """
+if [ -z "${'$'}MOD" ]; then exit 2; fi
+cat "${'$'}MOD/config" 2>/dev/null
+"""
+        RootShell.run(script, timeoutSeconds = 20).stdout
+    }
+
+    suspend fun saveConfig(content: String, restart: Boolean): LoadResult = withContext(Dispatchers.IO) {
+        val quoted = shellQuote(content)
+        val restartFlag = if (restart) "true" else "false"
+        val script = FIND_MODULE + """
+if [ -z "${'$'}MOD" ]; then echo "NO_MODULE"; exit 2; fi
+printf '%s' $quoted > "${'$'}MOD/config"
+RC=${'$'}?
+if [ "${'$'}RC" != "0" ]; then echo "SAVE_FAILED"; exit "${'$'}RC"; fi
+chmod 0644 "${'$'}MOD/config" 2>/dev/null
+if [ "$restartFlag" = "true" ] && [ -x "${'$'}MOD/atkctl" ]; then
+  "${'$'}MOD/atkctl" 重启 2>&1
+fi
+"""
+        val result = RootShell.run(script, timeoutSeconds = 45)
+        val saveFailed = result.output.contains("NO_MODULE") || result.output.contains("SAVE_FAILED")
+        LoadResult(
+            success = !saveFailed,
+            message = if (!saveFailed) "配置已保存" else "配置保存失败",
             output = result.output,
         )
     }

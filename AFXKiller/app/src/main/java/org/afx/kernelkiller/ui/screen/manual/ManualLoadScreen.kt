@@ -21,7 +21,6 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material.icons.filled.Memory
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,6 +76,7 @@ fun ManualLoadScreen() {
     var snapshot by remember { mutableStateOf(ModuleSnapshot()) }
     var busy by remember { mutableStateOf<LoadTarget?>(null) }
     var result by remember { mutableStateOf<LoadResult?>(null) }
+    val noRoot = snapshot.status == org.afx.kernelkiller.data.ModuleStatus.NO_ROOT
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { }
@@ -153,6 +153,27 @@ fun ManualLoadScreen() {
                             modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp),
                         )
                         Spacer(Modifier.height(8.dp))
+                        if (noRoot) {
+                            Card(modifier = Modifier.fillMaxWidth()) {
+                                BasicComponent(
+                                    title = stringResource(R.string.home_status_no_root),
+                                    summary = stringResource(R.string.root_permission_summary),
+                                    endActions = {
+                                        TextButton(
+                                            text = stringResource(R.string.root_permission_grant),
+                                            onClick = {
+                                                scope.launch {
+                                                    if (AfxRepository.requestRoot()) {
+                                                        snapshot = AfxRepository.snapshot()
+                                                    }
+                                                }
+                                            },
+                                        )
+                                    },
+                                )
+                            }
+                            Spacer(Modifier.height(12.dp))
+                        }
                         Card(modifier = Modifier.fillMaxWidth()) {
                             LoadRow(
                                 icon = Icons.Filled.Extension,
@@ -167,13 +188,14 @@ fun ManualLoadScreen() {
                                     },
                                 ),
                                 loading = busy == LoadTarget.KO,
+                                enabled = !noRoot,
                                 onClick = { load(LoadTarget.KO) },
                             )
                         }
                         Spacer(Modifier.height(12.dp))
                         Card(modifier = Modifier.fillMaxWidth()) {
                             LoadRow(
-                                icon = Icons.Filled.Memory,
+                                icon = Icons.Filled.Extension,
                                 title = stringResource(R.string.manual_load_kpm),
                                 summary = stringResource(
                                     R.string.manual_load_kpm_summary,
@@ -184,6 +206,7 @@ fun ManualLoadScreen() {
                                     },
                                 ),
                                 loading = busy == LoadTarget.KPM,
+                                enabled = !noRoot,
                                 onClick = { load(LoadTarget.KPM) },
                             )
                         }
@@ -226,6 +249,7 @@ private fun LoadRow(
     title: String,
     summary: String,
     loading: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
 ) {
     BasicComponent(
@@ -243,7 +267,7 @@ private fun LoadRow(
             TextButton(
                 text = if (loading) stringResource(R.string.loading) else stringResource(R.string.load),
                 onClick = onClick,
-                enabled = !loading,
+                enabled = enabled && !loading,
             )
         },
     )

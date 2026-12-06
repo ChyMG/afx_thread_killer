@@ -106,4 +106,16 @@
     <string name="load_failed">Load failed</string>
     <string name="notification_channel">Module loading</string>
     <string name="notification_channel_summary">Notifications when a kernel module is loaded manually.</string>
+
+    <string name="config">Config</string>
+    <string name="home_status_no_root">Permission not granted</string>
+    <string name="root_permission_title">Root permission required</string>
+    <string name="root_permission_summary">AFXKiller needs Root permission to load kernel modules and edit configuration.</string>
+    <string name="root_permission_grant">Grant</string>
+    <string name="config_title">Module configuration</string>
+    <string name="config_summary">Edit the config file, then save and restart the service.</string>
+    <string name="config_reload">Reload</string>
+    <string name="config_save_restart">Save &amp; restart</string>
+    <string name="config_saved">Configuration saved</string>
+    <string name="config_save_failed">Configuration save failed</string>
 </resources>
