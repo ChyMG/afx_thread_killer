@@ -284,7 +284,7 @@ bool zygoteKillAllowed(pid_t pid, bool enforcing)
 void scannerLoop(SharedState& state, KillQueue& queue, Logger& logger, int index, int count,
                  int intervalMs)
 {
-    const std::string threadName = "[AFX/Killer:" + std::to_string(index) + "]";
+    const std::string threadName = "[AFX/Scaner:" + std::to_string(index) + "]";
     prctl(PR_SET_NAME, threadName.c_str(), 0, 0, 0);
     logger.info(threadName + " 已启动", threadName + " started");
 
