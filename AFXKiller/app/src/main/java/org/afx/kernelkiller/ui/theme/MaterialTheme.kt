@@ -1,6 +1,7 @@
 package org.afx.kernelkiller.ui.theme
 
 import android.app.Activity
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
@@ -26,7 +27,8 @@ fun MaterialTemplateTheme(
     val colorStyle = appSettings.paletteStyle
     val colorSpec = appSettings.colorSpec
 
-    val colorScheme = if (dynamicColor) {
+    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colorScheme = if (useDynamic) {
         val baseScheme = if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         rememberDynamicColorScheme(
             seedColor = Color.Unspecified,
@@ -43,7 +45,7 @@ fun MaterialTemplateTheme(
         )
     } else {
         rememberDynamicColorScheme(
-            seedColor = Color(appSettings.keyColor),
+            seedColor = if (dynamicColor) Color(0xFF6750A4) else Color(appSettings.keyColor),
             isDark = darkTheme,
             isAmoled = amoledMode,
             style = colorStyle,

@@ -390,8 +390,9 @@ private fun ThemePreviewCard(
     val screenRatio = screenWidth / screenHeight
     val useRail = useNavigationRail(enableFloatingBottomBar = false)
     val dynamicColor = keyColor == 0
+    val useDynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-    val colorScheme = if (dynamicColor) {
+    val colorScheme = if (useDynamic) {
         val baseScheme = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         rememberDynamicColorScheme(
             seedColor = Color.Unspecified,
@@ -407,7 +408,7 @@ private fun ThemePreviewCard(
         )
     } else {
         rememberDynamicColorScheme(
-            seedColor = Color(keyColor),
+            seedColor = if (dynamicColor) Color(0xFF6750A4) else Color(keyColor),
             isDark = isDark,
             style = paletteStyle,
             specVersion = colorSpec,
@@ -555,7 +556,8 @@ private fun ColorButtonMaterial(
 ) {
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
-    val colorScheme = if (color == Color.Unspecified) {
+    val useDynamic = color == Color.Unspecified && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val colorScheme = if (useDynamic) {
         val baseScheme = if (isDark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
         rememberDynamicColorScheme(
             seedColor = Color.Unspecified,
@@ -571,7 +573,7 @@ private fun ColorButtonMaterial(
         )
     } else {
         rememberDynamicColorScheme(
-            seedColor = color,
+            seedColor = if (color == Color.Unspecified) Color(0xFF6750A4) else color,
             isDark = isDark,
             style = paletteStyle,
             specVersion = colorSpec,
