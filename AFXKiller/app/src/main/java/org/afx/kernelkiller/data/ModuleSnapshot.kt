@@ -1,0 +1,36 @@
+package org.afx.kernelkiller.data
+
+enum class ModuleStatus {
+    RUNNING,
+    NOT_INSTALLED,
+    FAILED,
+    UNKNOWN,
+}
+
+data class ModuleSnapshot(
+    val status: ModuleStatus = ModuleStatus.UNKNOWN,
+    val kpmVersion: String = "—",
+    val koVersion: String = "—",
+    val kernelVersion: String = "—",
+    val deviceModel: String = "—",
+    val moduleDir: String = "",
+    val kmi: String = "",
+    val koLoaded: Boolean = false,
+    val kpmLoaded: Boolean = false,
+    val daemonRunning: Boolean = false,
+    val error: String? = null,
+) {
+    val statusDetail: String
+        get() = when (status) {
+            ModuleStatus.FAILED -> "所有内核模块均加载失败"
+            ModuleStatus.NOT_INSTALLED -> "未检测到 AFX Thread Killer 模块"
+            ModuleStatus.RUNNING -> "点击进入手动加载"
+            ModuleStatus.UNKNOWN -> "正在读取模块状态"
+        }
+}
+
+data class LoadResult(
+    val success: Boolean,
+    val message: String,
+    val output: String = "",
+)

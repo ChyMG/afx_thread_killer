@@ -15,7 +15,6 @@ while [ "$i" -lt 120 ]; do
     sleep 2
 done
 
-rm -f "$MODDIR/.webui-stopped"
 
 if [ -d /data/adb/ksu/bin ] && [ -x "$MODDIR/atkctl" ]; then
     cp -f "$MODDIR/atkctl" /data/adb/ksu/bin/atkctl

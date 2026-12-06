@@ -9,7 +9,8 @@
 /kpm/*.kpm
 /kpm/*.o
 /module/ko/
-/module/kpm/
+/module/kpm/*
+!/module/kpm/version
 /module/afx_thread_killer
 /kmod/*.o
 /kmod/*.ko
@@ -19,3 +20,8 @@
 /kmod/*.mod
 /kmod/*.mod.c
 /kmod/*.mod.o
+
+/AFXKiller/.gradle/
+/AFXKiller/**/build/
+/AFXKiller/local.properties
+/*.apk
