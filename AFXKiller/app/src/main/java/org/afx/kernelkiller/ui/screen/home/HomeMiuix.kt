@@ -21,8 +21,11 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircleOutline
@@ -110,6 +113,9 @@ fun HomePagerMiuix(
                             )
                         }
                         StatusCard(state = state, onClick = actions.onStatusClick)
+                        if (state.snapshot.status != ModuleStatus.NO_ROOT) {
+                            OverviewCard(state = state)
+                        }
                         InfoCard(state = state)
                         LearnMoreCard(onOpenUrl = actions.onOpenUrl)
                     }
@@ -204,6 +210,65 @@ private fun StatusCard(state: HomeUiState, onClick: () -> Unit) {
                     )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun OverviewCard(state: HomeUiState) {
+    val snapshot = state.snapshot
+    val timeout = if (snapshot.kernelThreadRunning) {
+        if (snapshot.threadCount != null) {
+            stringResource(R.string.overview_thread_running_count, snapshot.threadCount)
+        } else {
+            stringResource(R.string.overview_thread_running)
+        }
+    } else {
+        stringResource(R.string.overview_thread_stopped)
+    }
+    val mode = when (snapshot.enforcing) {
+        true -> stringResource(R.string.overview_enforcing)
+        false -> stringResource(R.string.overview_permissive)
+        null -> "—"
+    }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+        ) {
+            Text(
+                text = stringResource(R.string.overview_title),
+                fontSize = MiuixTheme.textStyles.headline1.fontSize,
+                fontWeight = FontWeight.SemiBold,
+                color = colorScheme.onSurface,
+                modifier = Modifier.padding(bottom = 12.dp),
+            )
+            InfoRow(
+                icon = Icons.Filled.Memory,
+                title = stringResource(R.string.overview_kernel_thread),
+                content = timeout,
+            )
+            InfoRow(
+                icon = Icons.Filled.Security,
+                title = stringResource(R.string.overview_mode),
+                content = mode,
+            )
+            InfoRow(
+                icon = Icons.Filled.Bolt,
+                title = stringResource(R.string.overview_backend),
+                content = snapshot.activeBackend ?: "—",
+            )
+            InfoRow(
+                icon = Icons.Filled.Dns,
+                title = stringResource(R.string.overview_daemon),
+                content = if (snapshot.daemonRunning) {
+                    stringResource(R.string.overview_daemon_running)
+                } else {
+                    stringResource(R.string.overview_daemon_stopped)
+                },
+                bottomPadding = 0.dp,
+            )
         }
     }
 }

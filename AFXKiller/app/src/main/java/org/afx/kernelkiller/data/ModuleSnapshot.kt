@@ -19,6 +19,9 @@ data class ModuleSnapshot(
     val koLoaded: Boolean = false,
     val kpmLoaded: Boolean = false,
     val daemonRunning: Boolean = false,
+    val kernelThreadRunning: Boolean = false,
+    val enforcing: Boolean? = null,
+    val threadCount: Int? = null,
     val error: String? = null,
 ) {
     val activeBackend: String?

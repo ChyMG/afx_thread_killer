@@ -16,8 +16,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Extension
 import androidx.compose.material.icons.filled.Memory
+import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Smartphone
 import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.CheckCircleOutline
@@ -91,6 +94,10 @@ fun HomePagerMaterial(
                     Spacer(Modifier.height(12.dp))
                 }
                 StatusCardMaterial(state.snapshot, actions.onStatusClick)
+                if (state.snapshot.status != ModuleStatus.NO_ROOT) {
+                    Spacer(Modifier.height(12.dp))
+                    OverviewCardMaterial(state.snapshot)
+                }
                 Spacer(Modifier.height(12.dp))
                 InfoCardMaterial(state.snapshot)
                 Spacer(Modifier.height(12.dp))
@@ -182,6 +189,80 @@ private fun StatusCardMaterial(snapshot: ModuleSnapshot, onClick: () -> Unit) {
             }
         }
     }
+}
+
+@Composable
+private fun OverviewCardMaterial(snapshot: ModuleSnapshot) {
+    val timeout = if (snapshot.kernelThreadRunning) {
+        if (snapshot.threadCount != null) {
+            stringResource(R.string.overview_thread_running_count, snapshot.threadCount)
+        } else {
+            stringResource(R.string.overview_thread_running)
+        }
+    } else {
+        stringResource(R.string.overview_thread_stopped)
+    }
+    val mode = when (snapshot.enforcing) {
+        true -> stringResource(R.string.overview_enforcing)
+        false -> stringResource(R.string.overview_permissive)
+        null -> "—"
+    }
+    SegmentedColumn(
+        title = stringResource(R.string.overview_title),
+        content = listOf(
+            {
+                OverviewRowMaterial(
+                    icon = Icons.Filled.Memory,
+                    title = stringResource(R.string.overview_kernel_thread),
+                    content = timeout,
+                )
+            },
+            {
+                OverviewRowMaterial(
+                    icon = Icons.Filled.Security,
+                    title = stringResource(R.string.overview_mode),
+                    content = mode,
+                )
+            },
+            {
+                OverviewRowMaterial(
+                    icon = Icons.Filled.Bolt,
+                    title = stringResource(R.string.overview_backend),
+                    content = snapshot.activeBackend ?: "—",
+                )
+            },
+            {
+                OverviewRowMaterial(
+                    icon = Icons.Filled.Dns,
+                    title = stringResource(R.string.overview_daemon),
+                    content = if (snapshot.daemonRunning) {
+                        stringResource(R.string.overview_daemon_running)
+                    } else {
+                        stringResource(R.string.overview_daemon_stopped)
+                    },
+                )
+            },
+        ),
+    )
+}
+
+@Composable
+private fun OverviewRowMaterial(
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    title: String,
+    content: String,
+) {
+    SegmentedListItem(
+        headlineContent = { Text(title) },
+        supportingContent = { Text(content) },
+        leadingContent = {
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+        },
+    )
 }
 
 @Composable

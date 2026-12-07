@@ -84,6 +84,21 @@ echo "INSTALLED=1"
 echo "MODDIR=${'$'}MOD"
 VER=${'$'}(sed -n 's/^version=//p' "${'$'}MOD/module.prop" 2>/dev/null | head -n1)
 echo "MODVERSION=${'$'}VER"
+MODE=${'$'}(sed -n 's/^Mode="\([^"]*\)".*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1)
+if [ -z "${'$'}MODE" ]; then MODE=${'$'}(sed -n 's/^Mode=\([^"# ]*\).*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1); fi
+echo "MODE=${'$'}MODE"
+THREADS=${'$'}(sed -n 's/^Threads="\([0-9]*\)".*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1)
+if [ -z "${'$'}THREADS" ]; then THREADS=${'$'}(sed -n 's/^Threads=\([0-9]*\).*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1); fi
+echo "THREADS=${'$'}THREADS"
+KTHREAD=0
+for c in /proc/[0-9]*/task/[0-9]*/comm; do
+  if [ -r "${'$'}c" ]; then
+    case "${'$'}(cat "${'$'}c" 2>/dev/null)" in
+      kworker/AFX_Kil*) KTHREAD=1; break;;
+    esac
+  fi
+done
+echo "KTHREAD=${'$'}KTHREAD"
 echo "KERNEL=${'$'}(uname -r)"
 KO=0
 [ -d /sys/module/afx_killer ] && KO=1
@@ -138,6 +153,13 @@ fi
             koLoaded = values["KO_LOADED"] == "1",
             kpmLoaded = values["KPM_LOADED"] == "1",
             daemonRunning = values["DAEMON"] == "1",
+            kernelThreadRunning = values["KTHREAD"] == "1",
+            enforcing = when {
+                values["MODE"].equals("Enforcing", ignoreCase = true) -> true
+                values["MODE"].equals("Permissive", ignoreCase = true) -> false
+                else -> null
+            },
+            threadCount = values["THREADS"]?.toIntOrNull(),
             error = result.stderr.takeIf { it.isNotBlank() },
         )
     }

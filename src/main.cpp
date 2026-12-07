@@ -859,10 +859,6 @@ int main(int argc, char** argv)
         logger.warn("配置警告: " + warning, "config warning: " + warning);
     }
 
-    const RootManager rootManager = detectRootManager();
-    const std::string rootManagerLabel = rootManagerName(rootManager);
-    logger.info("Root 管理器: " + rootManagerLabel, "root manager: " + rootManagerLabel);
-
     if (useDaemon) {
         std::string daemonError;
         if (!daemonize(daemonError)) {
@@ -936,7 +932,7 @@ int main(int argc, char** argv)
                 kernelError = reason + "; KPM: " + kpmError;
             }
         } else if (!kpmSupported) {
-            kernelError = reason + "; KPM unavailable (" + rootManagerLabel + ")";
+            kernelError = reason + "; Ksud KPM unavailable";
         } else {
             kernelError = reason + "; KPM file missing";
         }
@@ -955,7 +951,7 @@ int main(int argc, char** argv)
                     kernelError = koError + "; KPM: " + kpmError;
                 }
             } else if (!kpmSupported) {
-                kernelError = koError + "; KPM unavailable (" + rootManagerLabel + ")";
+                kernelError = koError + "; Ksud KPM unavailable";
             } else {
                 kernelError = koError + "; KPM file missing";
             }
@@ -971,8 +967,7 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    updateModuleStatus("运行中 · " + backend + " · " + currentKmi + " · " +
-                       modeName(config.enforcing) + " · " + rootManagerLabel);
+    updateModuleStatus("运行中 · " + backend + " · " + currentKmi + " · " + modeName(config.enforcing));
 
     std::string pidError;
     if (!writePidFile(config.pidFile, pidError)) {

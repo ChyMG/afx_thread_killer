@@ -19,51 +19,6 @@ namespace {
 constexpr const char* kKsudPath = "/data/adb/ksud";
 constexpr const char* kModuleId = "afx_thread_killer";
 
-bool pathExists(const char* path)
-{
-    struct stat info {};
-    return stat(path, &info) == 0;
-}
-
-bool pathExecutable(const char* path)
-{
-    return access(path, X_OK) == 0;
-}
-
-}
-
-RootManager detectRootManager()
-{
-    if (pathExecutable("/data/adb/ksud") || pathExists("/data/adb/ksu")) {
-        return RootManager::KernelSU;
-    }
-    if (pathExists("/data/adb/apd") || pathExists("/data/adb/ap/bin/apd") ||
-        pathExecutable("/data/adb/kpatch")) {
-        return RootManager::APatch;
-    }
-    if (pathExists("/data/adb/magisk") || pathExecutable("/data/adb/magisk/magisk64") ||
-        pathExecutable("/data/adb/magisk/magisk")) {
-        return RootManager::Magisk;
-    }
-    return RootManager::Unknown;
-}
-
-std::string rootManagerName(RootManager manager)
-{
-    switch (manager) {
-    case RootManager::KernelSU:
-        return "KernelSU";
-    case RootManager::APatch:
-        return "APatch";
-    case RootManager::Magisk:
-        return "Magisk";
-    case RootManager::Unknown:
-    default:
-        return "Unknown";
-    }
-}
-
-
 std::string shellQuote(const std::string& value)
 {
     std::string result = "'";
@@ -91,6 +46,8 @@ bool runKsudCommand(const std::string& command, std::string& output)
     }
     const int status = pclose(pipe);
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
+}
+
 }
 
 bool moduleSignatureEnforced()
@@ -124,9 +81,6 @@ bool moduleSignatureEnforced()
 
 bool detectKpmSupport()
 {
-    if (detectRootManager() != RootManager::KernelSU) {
-        return false;
-    }
     if (access(kKsudPath, X_OK) != 0) {
         return false;
     }

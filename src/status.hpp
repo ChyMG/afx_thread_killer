@@ -4,15 +4,6 @@
 
 namespace afx {
 
-enum class RootManager {
-    Unknown,
-    Magisk,
-    KernelSU,
-    APatch,
-};
-
-RootManager detectRootManager();
-std::string rootManagerName(RootManager manager);
 bool detectKpmSupport();
 bool moduleSignatureEnforced();
 bool kpmFilePresent(const std::string& moduleDir);

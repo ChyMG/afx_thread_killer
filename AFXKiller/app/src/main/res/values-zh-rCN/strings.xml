@@ -138,4 +138,17 @@
     <string name="home_status_backend">当前 %1$s %2$s · 点击进入手动加载</string>
     <string name="manual_blocked_kpm">KPM 已加载，需先卸载。</string>
     <string name="manual_blocked_ko">KO 已加载，需先卸载。</string>
+
+    <string name="overview_title">状态概览</string>
+    <string name="overview_kernel_thread">内核线程</string>
+    <string name="overview_thread_running">运行中 · kworker/AFX_Killer</string>
+    <string name="overview_thread_running_count">运行中 · kworker/AFX_Killer · %1$d 线程</string>
+    <string name="overview_thread_stopped">未运行</string>
+    <string name="overview_mode">工作模式</string>
+    <string name="overview_enforcing">强制模式</string>
+    <string name="overview_permissive">宽容模式</string>
+    <string name="overview_backend">当前后端</string>
+    <string name="overview_daemon">守护进程</string>
+    <string name="overview_daemon_running">运行中</string>
+    <string name="overview_daemon_stopped">已停止</string>
 </resources>

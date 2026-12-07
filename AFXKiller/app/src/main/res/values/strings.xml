@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name" translatable="false">AFXKiller</string>
+    <string name="app_name" translatable="false">AFX Killer</string>
     <string name="home_sample_notification">PR build detected (unofficial build)</string>
     <string name="home_device_model">Device model</string>
     <string name="home_android_version">Android version</string>
@@ -140,4 +140,17 @@
     <string name="home_status_backend">Loaded %1$s %2$s · tap to manage</string>
     <string name="manual_blocked_kpm">KPM is loaded; unload it first.</string>
     <string name="manual_blocked_ko">KO is loaded; unload it first.</string>
+
+    <string name="overview_title">Status overview</string>
+    <string name="overview_kernel_thread">Kernel thread</string>
+    <string name="overview_thread_running">Running · kworker/AFX_Killer</string>
+    <string name="overview_thread_running_count">Running · kworker/AFX_Killer · %1$d threads</string>
+    <string name="overview_thread_stopped">Not running</string>
+    <string name="overview_mode">Mode</string>
+    <string name="overview_enforcing">Enforcing</string>
+    <string name="overview_permissive">Permissive</string>
+    <string name="overview_backend">Backend</string>
+    <string name="overview_daemon">Daemon</string>
+    <string name="overview_daemon_running">Running</string>
+    <string name="overview_daemon_stopped">Stopped</string>
 </resources>
