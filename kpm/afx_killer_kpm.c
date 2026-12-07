@@ -384,7 +384,7 @@ static long afx_kpm_exit(void *reserved)
 }
 
 KPM_NAME("afx_killer");
-KPM_VERSION("3.5");
+KPM_VERSION("3.6");
 KPM_LICENSE("GPL v2");
 KPM_AUTHOR("AFX");
 KPM_DESCRIPTION("AFX Thread Killer KPM control backend");
