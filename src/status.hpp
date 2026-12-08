@@ -14,8 +14,5 @@ bool updateModuleStatus(const std::string& description);
 std::string buildDaemonStatus(const std::string& moduleDir, const std::string& backend,
                               const std::string& kmi, bool enforcing, int threads,
                               bool koLoaded, bool kpmLoaded, int kernelThreads, int userThreads);
-bool writeDaemonStatus(const std::string& moduleDir, const std::string& backend,
-                       const std::string& kmi, bool enforcing, int threads,
-                       bool koLoaded, bool kpmLoaded, int kernelThreads, int userThreads);
 
 }

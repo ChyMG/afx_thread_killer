@@ -12,5 +12,6 @@ data class HomeUiState(
 @Immutable
 data class HomeActions(
     val onStatusClick: () -> Unit,
+    val onRefresh: () -> Unit,
     val onOpenUrl: (String) -> Unit,
 )

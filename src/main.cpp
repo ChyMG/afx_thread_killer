@@ -1133,10 +1133,7 @@ int main(int argc, char** argv)
         return 1;
     }
 
-    if (!writeDaemonStatus(moduleDir, backend, currentKmi, config.enforcing, config.threads,
-                           backend == "KO", backend == "KPM", 1, config.threads + 2)) {
-        logger.warn("写入状态文件失败", "failed to write status file");
-    }
+
 
     std::thread controlThread;
     try {

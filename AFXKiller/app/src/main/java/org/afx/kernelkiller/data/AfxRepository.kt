@@ -73,42 +73,16 @@ fi
 echo "INSTALLED=1"
 echo "MODDIR=${'$'}MOD"
 if [ -x "${'$'}MOD/bin/afx_thread_killer" ]; then
-  CLIENT_OUT=${'$'}("${'$'}MOD/bin/afx_thread_killer" --client status 2>/dev/null)
-  if [ -n "${'$'}CLIENT_OUT" ]; then
-    printf '%s\n' "${'$'}CLIENT_OUT"
-    exit 0
-  fi
-fi
-if [ -f "${'$'}MOD/status" ]; then
-  cat "${'$'}MOD/status"
-  PID=${'$'}(sed -n 's/^PID=//p' "${'$'}MOD/status" 2>/dev/null | head -n1)
-  if [ -n "${'$'}PID" ] && kill -0 "${'$'}PID" 2>/dev/null; then
-    echo "DAEMON=1"
-    echo "STATUS=RUNNING"
-  else
-    echo "DAEMON=0"
-    echo "STATUS=FAILED"
-    KO=0
-    [ -d /sys/module/afx_killer ] && KO=1
-    echo "KO_LOADED=${'$'}KO"
-    KS=""
-    if [ -x /data/adb/ksud ]; then KS=/data/adb/ksud
-    elif command -v ksud >/dev/null 2>&1; then KS=${'$'}(command -v ksud); fi
-    KPM=0
-    if [ -n "${'$'}KS" ] && "${'$'}KS" kpm info $KPM_MODULE >/dev/null 2>&1; then KPM=1; fi
-    echo "KPM_LOADED=${'$'}KPM"
-    echo "USER_THREADS=0"
-    KTHREAD=0
-    for c in /proc/[0-9]*/task/[0-9]*/comm; do
-      if [ -r "${'$'}c" ]; then
-        case "${'$'}(cat "${'$'}c" 2>/dev/null)" in
-          kworker/AFX_Kil*) KTHREAD=1; break;;
-        esac
-      fi
-    done
-    echo "KTHREAD=${'$'}KTHREAD"
-  fi
-  exit 0
+  i=0
+  while [ "${'$'}i" -lt 5 ]; do
+    CLIENT_OUT=${'$'}("${'$'}MOD/bin/afx_thread_killer" --client status 2>/dev/null)
+    if [ -n "${'$'}CLIENT_OUT" ]; then
+      printf '%s\n' "${'$'}CLIENT_OUT"
+      exit 0
+    fi
+    i=${'$'}((i + 1))
+    sleep 0.2
+  done
 fi
 echo "STATUS=FAILED"
 echo "DAEMON=0"

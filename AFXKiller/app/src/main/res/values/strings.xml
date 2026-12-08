@@ -163,4 +163,6 @@
     <string name="status_line_manage">Tap to manage modules</string>
 
     <string name="overview_user_threads_count">Running · %1$d threads</string>
+
+    <string name="home_refresh">Refresh</string>
 </resources>

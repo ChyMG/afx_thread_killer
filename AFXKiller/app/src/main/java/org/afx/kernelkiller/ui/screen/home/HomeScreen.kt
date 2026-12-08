@@ -66,6 +66,7 @@ fun HomePager(
     }
 
     val actions = HomeActions(
+        onRefresh = { viewModel.refresh() },
         onStatusClick = {
             if (uiState.snapshot.status == ModuleStatus.NO_ROOT) {
                 rootDialog.showConfirm(
