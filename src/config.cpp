@@ -277,9 +277,9 @@ ConfigLoadResult loadConfig(const std::string& path, Config& config)
 std::string findDefaultConfig()
 {
     static const char* candidates[] = {
-        "/data/adb/modules/afx_thread_killer/config",
-        "/data/adb/modules_update/afx_thread_killer/config",
-        "./config",
+        "/data/adb/modules/afx_thread_killer/config/config",
+        "/data/adb/modules_update/afx_thread_killer/config/config",
+        "./config/config",
     };
 
     for (const char* path : candidates) {

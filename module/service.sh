@@ -3,8 +3,8 @@
 
 
 MODDIR=${0%/*}
-BIN="$MODDIR/afx_thread_killer"
-CONFIG="$MODDIR/config"
+BIN="$MODDIR/bin/afx_thread_killer"
+CONFIG="$MODDIR/config/config"
 
 [ -x "$BIN" ] || exit 0
 
@@ -18,9 +18,8 @@ while [ "$i" -lt 120 ]; do
 done
 
 
-if [ -d /data/adb/ksu/bin ] && [ -x "$MODDIR/atkctl" ]; then
-    cp -f "$MODDIR/atkctl" /data/adb/ksu/bin/atkctl
-    chmod 0755 /data/adb/ksu/bin/atkctl
+if [ -d /data/adb/ksu/bin ] && [ -x "$MODDIR/bin/atkctl" ]; then
+    ln -sf "$MODDIR/bin/atkctl" /data/adb/ksu/bin/atkctl
 fi
 
 if command -v setsid >/dev/null 2>&1; then

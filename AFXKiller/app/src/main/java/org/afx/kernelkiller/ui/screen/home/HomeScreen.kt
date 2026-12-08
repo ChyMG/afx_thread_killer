@@ -13,6 +13,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import org.afx.kernelkiller.R
 import org.afx.kernelkiller.data.AfxRepository
@@ -50,7 +52,12 @@ fun HomePager(
     val cancel = stringResource(android.R.string.cancel)
 
     LaunchedEffect(isCurrentPage) {
-        if (isCurrentPage) viewModel.refresh()
+        if (isCurrentPage) {
+            while (isActive) {
+                viewModel.refresh()
+                delay(2_000)
+            }
+        }
     }
     LifecycleResumeEffect(Unit) {
         if (resumedOnce && isCurrentPage) viewModel.refresh()

@@ -8,10 +8,12 @@
 /kpm/KernelPatch/
 /kpm/*.kpm
 /kpm/*.o
-/module/ko/
+/module/lib/modules/
 /module/kpm/*
 !/module/kpm/version
-/module/afx_thread_killer
+/module/bin/afx_thread_killer
+/module/bin/kmod
+/module/lib/libkmod.so
 /kmod/*.o
 /kmod/*.ko
 /kmod/.*.cmd

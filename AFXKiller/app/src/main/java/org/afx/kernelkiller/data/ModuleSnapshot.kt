@@ -22,7 +22,8 @@ data class ModuleSnapshot(
     val kernelThreadRunning: Boolean = false,
     val userThreadsRunning: Boolean = false,
     val enforcing: Boolean? = null,
-    val threadCount: Int? = null,
+    val kernelThreadCount: Int = 0,
+    val userThreadCount: Int = 0,
     val error: String? = null,
 ) {
     val activeBackend: String?

@@ -1,8 +1,8 @@
 #!/system/bin/sh
 
 MODDIR=${0%/*}
-BIN="$MODDIR/afx_thread_killer"
-CONFIG="$MODDIR/config"
+BIN="$MODDIR/bin/afx_thread_killer"
+CONFIG="$MODDIR/config/config"
 STOP_FILE="$MODDIR/.webui-stopped"
 
 echo -1000 > /proc/$$/oom_score_adj 2>/dev/null

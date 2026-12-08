@@ -8,6 +8,7 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_executable(afx_thread_killer
     src/main.cpp
     src/config.cpp
+    src/control.cpp
     src/foreground.cpp
     src/kernel.cpp
     src/logger.cpp

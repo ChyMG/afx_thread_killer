@@ -161,4 +161,6 @@
     <string name="status_line_mode">Mode: %1$s</string>
     <string name="status_line_kmi">KMI: %1$s</string>
     <string name="status_line_manage">Tap to manage modules</string>
+
+    <string name="overview_user_threads_count">Running · %1$d threads</string>
 </resources>

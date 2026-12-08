@@ -72,6 +72,13 @@ if [ -z "${'$'}MOD" ] || [ ! -f "${'$'}MOD/module.prop" ]; then
 fi
 echo "INSTALLED=1"
 echo "MODDIR=${'$'}MOD"
+if [ -x "${'$'}MOD/bin/afx_thread_killer" ]; then
+  CLIENT_OUT=${'$'}("${'$'}MOD/bin/afx_thread_killer" --client status 2>/dev/null)
+  if [ -n "${'$'}CLIENT_OUT" ]; then
+    printf '%s\n' "${'$'}CLIENT_OUT"
+    exit 0
+  fi
+fi
 if [ -f "${'$'}MOD/status" ]; then
   cat "${'$'}MOD/status"
   PID=${'$'}(sed -n 's/^PID=//p' "${'$'}MOD/status" 2>/dev/null | head -n1)
@@ -109,9 +116,9 @@ echo "KTHREAD=0"
 echo "MODVERSION=${'$'}(sed -n 's/^version=//p' "${'$'}MOD/module.prop" 2>/dev/null | head -n1)"
 echo "KPM_VERSION=${'$'}(cat "${'$'}MOD/kpm/version" 2>/dev/null)"
 echo "KERNEL=${'$'}(uname -r)"
-MODE=${'$'}(sed -n 's/^Mode="\([^"]*\)".*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1)
+MODE=${'$'}(sed -n 's/^Mode="\([^"]*\)".*/\1/p' "${'$'}MOD/config/config" 2>/dev/null | tail -n1)
 echo "MODE=${'$'}MODE"
-THREADS=${'$'}(sed -n 's/^Threads="\([0-9]*\)".*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1)
+THREADS=${'$'}(sed -n 's/^Threads="\([0-9]*\)".*/\1/p' "${'$'}MOD/config/config" 2>/dev/null | tail -n1)
 echo "THREADS=${'$'}THREADS"
 """
         val result = RootShell.run(script, timeoutSeconds = 20)
@@ -155,7 +162,8 @@ echo "THREADS=${'$'}THREADS"
                 values["MODE"].equals("Permissive", ignoreCase = true) -> false
                 else -> null
             },
-            threadCount = values["THREADS"]?.toIntOrNull(),
+            kernelThreadCount = values["KTHREADS"]?.toIntOrNull() ?: if (values["KTHREAD"] == "1") 1 else 0,
+            userThreadCount = values["UTHREADS"]?.toIntOrNull() ?: if (values["USER_THREADS"] == "1") 1 else 0,
             error = result.stderr.takeIf { it.isNotBlank() },
         )
     }
@@ -167,24 +175,15 @@ echo "THREADS=${'$'}THREADS"
         }
         val script = FIND_MODULE + """
 if [ -z "${'$'}MOD" ]; then echo "NO_MODULE"; exit 2; fi
-KO="${'$'}MOD/ko/afx_killer_$kmi.ko"
+KO="${'$'}MOD/lib/modules/afx_killer_$kmi.ko"
 if [ ! -f "${'$'}KO" ]; then echo "NO_KO"; exit 2; fi
 if [ -d /sys/module/afx_killer ]; then echo "ALREADY_LOADED"; exit 0; fi
-if [ -x /data/adb/ksud ]; then
-  /data/adb/ksud insmod "${'$'}KO" 2>&1
-  RC=${'$'}?
-  if [ "${'$'}RC" = "0" ]; then
-    i=0
-    while [ "${'$'}i" -lt 20 ]; do
-      [ -d /sys/module/afx_killer ] && break
-      i=${'$'}((i + 1))
-      sleep 0.1
-    done
-    echo "LOADED"
-    exit 0
-  fi
+INSMOD="${'$'}MOD/sbin/insmod"
+if [ -x "${'$'}INSMOD" ]; then
+  "${'$'}INSMOD" "${'$'}KO" 2>&1
+else
+  insmod "${'$'}KO" 2>&1
 fi
-insmod "${'$'}KO" 2>&1
 RC=${'$'}?
 if [ "${'$'}RC" = "0" ]; then
   i=0
@@ -231,7 +230,7 @@ exit "${'$'}RC"
     suspend fun readConfig(): String = withContext(Dispatchers.IO) {
         val script = FIND_MODULE + """
 if [ -z "${'$'}MOD" ]; then exit 2; fi
-cat "${'$'}MOD/config" 2>/dev/null
+cat "${'$'}MOD/config/config" 2>/dev/null
 """
         RootShell.run(script, timeoutSeconds = 20).stdout
     }
@@ -241,12 +240,12 @@ cat "${'$'}MOD/config" 2>/dev/null
         val restartFlag = if (restart) "true" else "false"
         val script = FIND_MODULE + """
 if [ -z "${'$'}MOD" ]; then echo "NO_MODULE"; exit 2; fi
-printf '%s' $quoted > "${'$'}MOD/config"
+printf '%s' $quoted > "${'$'}MOD/config/config"
 RC=${'$'}?
 if [ "${'$'}RC" != "0" ]; then echo "SAVE_FAILED"; exit "${'$'}RC"; fi
-chmod 0644 "${'$'}MOD/config" 2>/dev/null
-if [ "$restartFlag" = "true" ] && [ -x "${'$'}MOD/atkctl" ]; then
-  "${'$'}MOD/atkctl" 重启 2>&1
+chmod 0644 "${'$'}MOD/config/config" 2>/dev/null
+if [ "$restartFlag" = "true" ] && [ -x "${'$'}MOD/bin/atkctl" ]; then
+  "${'$'}MOD/bin/atkctl" 重启 2>&1
 fi
 """
         val result = RootShell.run(script, timeoutSeconds = 45)
@@ -262,12 +261,12 @@ fi
         val script = FIND_MODULE + """
 if [ -z "${'$'}MOD" ]; then echo "NO_MODULE"; exit 2; fi
 if [ ! -d /sys/module/afx_killer ]; then echo "NOT_LOADED"; exit 0; fi
-if [ -x /data/adb/ksud ]; then
-  /data/adb/ksud rmmod afx_killer 2>&1
-  RC=${'$'}?
-  if [ ! -d /sys/module/afx_killer ]; then echo "UNLOADED"; exit 0; fi
+RMMOD="${'$'}MOD/sbin/rmmod"
+if [ -x "${'$'}RMMOD" ]; then
+  "${'$'}RMMOD" afx_killer 2>&1
+else
+  rmmod afx_killer 2>&1
 fi
-rmmod afx_killer 2>&1
 RC=${'$'}?
 if [ ! -d /sys/module/afx_killer ]; then echo "UNLOADED"; exit 0; fi
 exit "${'$'}RC"

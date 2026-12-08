@@ -2,14 +2,14 @@
 
 MODDIR=""
 for candidate in /data/adb/modules/afx_thread_killer /data/adb/modules_update/afx_thread_killer; do
-    if [ -f "$candidate/config" ]; then
+    if [ -f "$candidate/config/config" ]; then
         MODDIR="$candidate"
         break
     fi
 done
 [ -n "$MODDIR" ] || MODDIR=/data/adb/modules/afx_thread_killer
-CONFIG="$MODDIR/config"
-BIN="$MODDIR/afx_thread_killer"
+CONFIG="$MODDIR/config/config"
+BIN="$MODDIR/bin/afx_thread_killer"
 STOP_FLAG="$MODDIR/.webui-stopped"
 
 if [ ! -f "$CONFIG" ]; then

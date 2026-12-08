@@ -7,7 +7,7 @@ ROOT="$(cd "$(dirname "$0")" && pwd)"
 ABI="${ABI:-arm64-v8a}"
 PLATFORM="${PLATFORM:-android-24}"
 BUILD_DIR="$ROOT/build-android-$ABI"
-OUTPUT="$ROOT/module/afx_thread_killer"
+OUTPUT="$ROOT/module/bin/afx_thread_killer"
 
 cmake -S "$ROOT" -B "$BUILD_DIR" \
     -DCMAKE_BUILD_TYPE=Release \

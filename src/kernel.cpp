@@ -104,6 +104,63 @@ bool loadWithFinitModule(const std::string& path, std::string& error)
 }
 
 
+std::string quoteShell(const std::string& value)
+{
+    std::string result = "'";
+    for (char ch : value) {
+        if (ch == '\'') {
+            result += "'\\''";
+        } else {
+            result.push_back(ch);
+        }
+    }
+    result.push_back('\'');
+    return result;
+}
+
+bool runModuleTool(const std::string& tool, const std::string& path, std::string& error)
+{
+    if (access(tool.c_str(), X_OK) != 0) {
+        return false;
+    }
+    const std::string command = quoteShell(tool) + " " + quoteShell(path) + " 2>&1";
+    FILE* pipe = popen(command.c_str(), "r");
+    if (pipe == nullptr) {
+        error = "popen " + tool + " failed";
+        return false;
+    }
+    std::string output;
+    char buffer[512];
+    while (std::fgets(buffer, sizeof(buffer), pipe) != nullptr) {
+        output += buffer;
+    }
+    const int status = pclose(pipe);
+    if (WIFEXITED(status) && WEXITSTATUS(status) == 0) {
+        return true;
+    }
+    error = trim(output);
+    if (error.empty()) {
+        error = tool + " failed";
+    }
+    return false;
+}
+
+bool loadKoModule(const std::string& moduleDir, const std::string& path, std::string& error)
+{
+    const std::string insmod = moduleDir + "/sbin/insmod";
+    if (runModuleTool(insmod, path, error)) {
+        return true;
+    }
+    const std::string modprobe = moduleDir + "/sbin/modprobe";
+    if (runModuleTool(modprobe, path, error)) {
+        return true;
+    }
+    if (access(insmod.c_str(), X_OK) == 0 || access(modprobe.c_str(), X_OK) == 0) {
+        return false;
+    }
+    return loadWithFinitModule(path, error);
+}
+
 void removeDeviceNodes()
 {
     unlink(kKillerDevice);
@@ -173,7 +230,7 @@ bool KernelController::koAvailableForCurrentKmi(const std::string& moduleDir)
     if (kmi == "unsupported") {
         return false;
     }
-    return fileExists(moduleDir + "/ko/afx_killer_" + kmi + ".ko");
+    return fileExists(moduleDir + "/lib/modules/afx_killer_" + kmi + ".ko");
 }
 
 KernelController::~KernelController()
@@ -261,7 +318,7 @@ bool KernelController::initialize(const std::string& moduleDir, Logger& logger,
 bool KernelController::loadModule(const std::string& moduleDir, Logger& logger, std::string& error)
 {
     const std::string kmi = detectKmi();
-    const std::string koDir = moduleDir + "/ko";
+    const std::string koDir = moduleDir + "/lib/modules";
     const std::string path = koDir + "/afx_killer_" + kmi + ".ko";
 
     if (kmi == "unsupported" || !fileExists(path)) {
@@ -271,7 +328,7 @@ bool KernelController::loadModule(const std::string& moduleDir, Logger& logger, 
 
     logger.info("正在加载内核模块: " + path + " (" + kmi + ")",
                 "loading kernel module: " + path + " (" + kmi + ")");
-    if (!loadWithFinitModule(path, error)) {
+    if (!loadKoModule(moduleDir, path, error)) {
         if (errno == EEXIST || error.find("File exists") != std::string::npos) {
             return true;
         }

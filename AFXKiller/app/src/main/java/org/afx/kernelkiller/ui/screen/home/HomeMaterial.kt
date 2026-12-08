@@ -212,8 +212,8 @@ private fun StatusCardMaterial(snapshot: ModuleSnapshot, onClick: () -> Unit) {
 @Composable
 private fun OverviewCardMaterial(snapshot: ModuleSnapshot) {
     val timeout = if (snapshot.kernelThreadRunning) {
-        if (snapshot.threadCount != null) {
-            stringResource(R.string.overview_thread_running_count, snapshot.threadCount)
+        if (snapshot.kernelThreadCount > 0) {
+            stringResource(R.string.overview_thread_running_count, snapshot.kernelThreadCount)
         } else {
             stringResource(R.string.overview_thread_running)
         }
@@ -240,7 +240,7 @@ private fun OverviewCardMaterial(snapshot: ModuleSnapshot) {
                     icon = Icons.Filled.Group,
                     title = stringResource(R.string.overview_user_threads),
                     content = if (snapshot.userThreadsRunning) {
-                        stringResource(R.string.overview_user_threads_running)
+                        stringResource(R.string.overview_user_threads_count, snapshot.userThreadCount)
                     } else {
                         stringResource(R.string.overview_thread_stopped)
                     },

@@ -210,14 +210,10 @@ bool updateModuleStatus(const std::string& description)
 }
 
 
-bool writeDaemonStatus(const std::string& moduleDir, const std::string& backend,
-                       const std::string& kmi, bool enforcing, int threads,
-                       bool koLoaded, bool kpmLoaded, bool kernelThread, bool userThreads)
+std::string buildDaemonStatus(const std::string& moduleDir, const std::string& backend,
+                              const std::string& kmi, bool enforcing, int threads,
+                              bool koLoaded, bool kpmLoaded, int kernelThreads, int userThreads)
 {
-    if (moduleDir.empty()) {
-        return false;
-    }
-
     std::string moduleVersion;
     std::string moduleProp;
     if (readFile(moduleDir + "/module.prop", moduleProp)) {
@@ -246,23 +242,36 @@ bool writeDaemonStatus(const std::string& moduleDir, const std::string& backend,
         kernelVersion = info.release;
     }
 
-    const std::string content =
-        "INSTALLED=1\n" +
+    return "INSTALLED=1\n" +
         std::string("PID=") + std::to_string(static_cast<long>(getpid())) + "\n" +
         "STATUS=RUNNING\n" +
+        "MODDIR=" + moduleDir + "\n" +
         "BACKEND=" + backend + "\n" +
         "KMI=" + kmi + "\n" +
         "MODE=" + modeName(enforcing) + "\n" +
         std::string("ENFORCING=") + (enforcing ? "1" : "0") + "\n" +
         std::string("THREADS=") + std::to_string(threads) + "\n" +
-        std::string("KTHREAD=") + (kernelThread ? "1" : "0") + "\n" +
-        std::string("USER_THREADS=") + (userThreads ? "1" : "0") + "\n" +
+        std::string("KTHREADS=") + std::to_string(kernelThreads) + "\n" +
+        std::string("UTHREADS=") + std::to_string(userThreads) + "\n" +
+        std::string("KTHREAD=") + (kernelThreads > 0 ? "1" : "0") + "\n" +
+        std::string("USER_THREADS=") + (userThreads > 0 ? "1" : "0") + "\n" +
         std::string("KO_LOADED=") + (koLoaded ? "1" : "0") + "\n" +
         std::string("KPM_LOADED=") + (kpmLoaded ? "1" : "0") + "\n" +
         "MODVERSION=" + moduleVersion + "\n" +
         "KPM_VERSION=" + kpmVersion + "\n" +
         "KERNEL=" + kernelVersion + "\n";
+}
 
+bool writeDaemonStatus(const std::string& moduleDir, const std::string& backend,
+                       const std::string& kmi, bool enforcing, int threads,
+                       bool koLoaded, bool kpmLoaded, int kernelThreads, int userThreads)
+{
+    if (moduleDir.empty()) {
+        return false;
+    }
+    const std::string content =
+        buildDaemonStatus(moduleDir, backend, kmi, enforcing, threads,
+                          koLoaded, kpmLoaded, kernelThreads, userThreads);
     const std::string path = moduleDir + "/status";
     const std::string temp = path + ".tmp";
     const int fd = open(temp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
@@ -294,4 +303,5 @@ bool writeDaemonStatus(const std::string& moduleDir, const std::string& backend,
     }
     return true;
 }
+
 }

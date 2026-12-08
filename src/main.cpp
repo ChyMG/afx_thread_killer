@@ -1,4 +1,5 @@
 #include "config.hpp"
+#include "control.hpp"
 #include "foreground.hpp"
 #include "kernel.hpp"
 #include "logger.hpp"
@@ -826,6 +827,8 @@ int main(int argc, char** argv)
     std::string configPath;
     bool useDaemon = true;
     bool checkOnly = false;
+    bool clientMode = false;
+    bool clientWatch = false;
 
     for (int i = 1; i < argc; ++i) {
         const std::string argument = argv[i];
@@ -858,10 +861,21 @@ int main(int argc, char** argv)
             checkOnly = true;
             continue;
         }
+        if (argument == "--client") {
+            if (i + 1 < argc) {
+                clientWatch = std::string(argv[++i]) == "watch";
+            }
+            clientMode = true;
+            continue;
+        }
 
         std::cerr << "error: unknown option " << argument << '\n';
         printUsage(argv[0]);
         return 2;
+    }
+
+    if (clientMode) {
+        return runControlClient(kControlSocketPath, clientWatch) == 0 ? 0 : 1;
     }
 
     if (configPath.empty()) {
@@ -961,7 +975,10 @@ int main(int argc, char** argv)
     }
 
     const std::string executable = readLink("/proc/self/exe");
-    const std::string moduleDir = executable.empty() ? dirnameOf(configPath) : dirnameOf(executable);
+    std::string moduleDir = executable.empty() ? dirnameOf(configPath) : dirnameOf(executable);
+    if (moduleDir.size() >= 4 && moduleDir.compare(moduleDir.size() - 4, 4, "/bin") == 0) {
+        moduleDir = dirnameOf(moduleDir);
+    }
 
     const bool signatureEnforced = moduleSignatureEnforced();
     const bool kpmSupported = detectKpmSupport();
@@ -1117,9 +1134,24 @@ int main(int argc, char** argv)
     }
 
     if (!writeDaemonStatus(moduleDir, backend, currentKmi, config.enforcing, config.threads,
-                           backend == "KO", backend == "KPM", true, true)) {
+                           backend == "KO", backend == "KPM", 1, config.threads + 2)) {
         logger.warn("写入状态文件失败", "failed to write status file");
     }
+
+    std::thread controlThread;
+    try {
+        auto statusProvider = [moduleDir, backend, currentKmi, enforcing = config.enforcing,
+                               threads = config.threads]() {
+            return buildDaemonStatus(moduleDir, backend, currentKmi, enforcing, threads,
+                                     backend == "KO", backend == "KPM", 1, threads + 2);
+        };
+        controlThread = std::thread(controlServerLoop, kControlSocketPath, statusProvider,
+                                    std::cref(state.stop), std::ref(logger));
+    } catch (const std::exception& exception) {
+        logger.warn("启动控制 Socket 失败: " + std::string(exception.what()),
+                    "failed to start control socket: " + std::string(exception.what()));
+    }
+
     monitorLoop(state, logger, config, signalFd, queueFd, queue, kernel);
 
     requestStop(state);
@@ -1130,6 +1162,9 @@ int main(int argc, char** argv)
     }
     if (zygKiller.joinable()) {
         zygKiller.join();
+    }
+    if (controlThread.joinable()) {
+        controlThread.join();
     }
 
     kernel.close();
