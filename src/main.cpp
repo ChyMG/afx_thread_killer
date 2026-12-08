@@ -108,6 +108,45 @@ private:
     std::deque<KillRequest> requests_;
 };
 
+class ForceStopQueue {
+public:
+    void push(const std::string& package)
+    {
+        if (package.empty()) {
+            return;
+        }
+        {
+            std::lock_guard<std::mutex> lock(mutex_);
+            if (!queued_.insert(package).second) {
+                return;
+            }
+            requests_.push_back(package);
+        }
+        cond_.notify_one();
+    }
+
+    bool pop(std::string& package, const std::atomic<bool>& stop)
+    {
+        std::unique_lock<std::mutex> lock(mutex_);
+        cond_.wait_for(lock, std::chrono::milliseconds(100), [&] {
+            return stop.load(std::memory_order_relaxed) || !requests_.empty();
+        });
+        if (requests_.empty()) {
+            return false;
+        }
+        package = std::move(requests_.front());
+        requests_.pop_front();
+        queued_.erase(package);
+        return true;
+    }
+
+private:
+    std::mutex mutex_;
+    std::condition_variable cond_;
+    std::deque<std::string> requests_;
+    std::unordered_set<std::string> queued_;
+};
+
 StateSnapshot takeSnapshot(SharedState& state)
 {
     std::lock_guard<std::mutex> lock(state.mutex);
@@ -334,8 +373,8 @@ bool zygoteKillAllowed(pid_t pid, bool enforcing)
     return oomAdj >= 900;
 }
 
-void scannerLoop(SharedState& state, KillQueue& queue, Logger& logger, int index, int count,
-                 int intervalMs)
+void scannerLoop(SharedState& state, KillQueue& queue, ForceStopQueue& forceStopQueue,
+                 Logger& logger, int index, int count, int intervalMs)
 {
     const std::string threadName = "[AFX/Scaner:" + std::to_string(index) + "]";
     prctl(PR_SET_NAME, threadName.c_str(), 0, 0, 0);
@@ -408,14 +447,9 @@ void scannerLoop(SharedState& state, KillQueue& queue, Logger& logger, int index
                         continue;
                     }
                     lastForceStop[package] = now;
-                    std::string forceStopError;
-                    if (forceStopPackage(package, forceStopError)) {
-                        logger.info("已强制停止应用: " + package,
-                                    "force-stopped package: " + package);
-                    } else {
-                        logger.warn("强制停止失败 " + package + ": " + forceStopError,
-                                    "force-stop failed for " + package + ": " + forceStopError);
-                    }
+                    forceStopQueue.push(package);
+                    logger.info("已提交强制停止: " + package,
+                                "force-stop queued: " + package);
                     continue;
                 }
 
@@ -616,6 +650,29 @@ void handleQueue(KillQueue& queue, KernelController& kernel, const Config& confi
             }
         }
     }
+}
+
+void zygKillerLoop(SharedState& state, ForceStopQueue& queue, Logger& logger)
+{
+    prctl(PR_SET_NAME, "[AFX/ZygKiller]", 0, 0, 0);
+    logger.info("[AFX/ZygKiller] 已启动", "[AFX/ZygKiller] started");
+
+    while (!state.stop.load(std::memory_order_relaxed)) {
+        std::string package;
+        if (!queue.pop(package, state.stop)) {
+            continue;
+        }
+        std::string error;
+        if (forceStopPackage(package, error)) {
+            logger.info("[AFX/ZygKiller] 已强制停止: " + package,
+                        "[AFX/ZygKiller] force-stopped: " + package);
+        } else {
+            logger.warn("[AFX/ZygKiller] 强制停止失败 " + package + ": " + error,
+                        "[AFX/ZygKiller] force-stop failed for " + package + ": " + error);
+        }
+    }
+
+    logger.info("[AFX/ZygKiller] 已停止", "[AFX/ZygKiller] stopped");
 }
 
 void monitorLoop(SharedState& state, Logger& logger, const Config& config, int signalFd,
@@ -981,6 +1038,7 @@ int main(int argc, char** argv)
         state.enforcing = config.enforcing;
     }
     KillQueue queue(queueFd);
+    ForceStopQueue forceStopQueue;
 
     logger.info("启动 pid=" + std::to_string(static_cast<long>(getpid())) +
                     " ppid=" + std::to_string(static_cast<long>(getppid())) +
@@ -1017,7 +1075,8 @@ int main(int argc, char** argv)
     workers.reserve(static_cast<size_t>(config.threads));
     try {
         for (int index = 1; index <= config.threads; ++index) {
-            workers.emplace_back(scannerLoop, std::ref(state), std::ref(queue), std::ref(logger),
+            workers.emplace_back(scannerLoop, std::ref(state), std::ref(queue),
+                                 std::ref(forceStopQueue), std::ref(logger),
                                  index, config.threads, config.pollIntervalMs);
         }
     } catch (const std::exception& exception) {
@@ -1037,6 +1096,30 @@ int main(int argc, char** argv)
         return 1;
     }
 
+    std::thread zygKiller;
+    try {
+        zygKiller = std::thread(zygKillerLoop, std::ref(state), std::ref(forceStopQueue), std::ref(logger));
+    } catch (const std::exception& exception) {
+        logger.error("启动 ZygKiller 线程失败: " + std::string(exception.what()),
+                     "failed to start ZygKiller thread: " + std::string(exception.what()));
+        updateModuleStatus("启动失败 · ZygKiller 创建失败");
+        requestStop(state);
+        for (std::thread& worker : workers) {
+            if (worker.joinable()) {
+                worker.join();
+            }
+        }
+        kernel.close();
+        removePidFile(config.pidFile);
+        close(queueFd);
+        close(signalFd);
+        return 1;
+    }
+
+    if (!writeDaemonStatus(moduleDir, backend, currentKmi, config.enforcing, config.threads,
+                           backend == "KO", backend == "KPM", true, true)) {
+        logger.warn("写入状态文件失败", "failed to write status file");
+    }
     monitorLoop(state, logger, config, signalFd, queueFd, queue, kernel);
 
     requestStop(state);
@@ -1044,6 +1127,9 @@ int main(int argc, char** argv)
         if (worker.joinable()) {
             worker.join();
         }
+    }
+    if (zygKiller.joinable()) {
+        zygKiller.join();
     }
 
     kernel.close();

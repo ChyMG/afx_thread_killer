@@ -19,6 +19,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Smartphone
@@ -173,19 +174,36 @@ private fun StatusCardMaterial(snapshot: ModuleSnapshot, onClick: () -> Unit) {
                     fontWeight = FontWeight.SemiBold,
                     color = contentColor,
                 )
-                Text(
-                    text = if (running && snapshot.activeBackend != null) {
-                        stringResource(
-                            R.string.home_status_backend,
-                            snapshot.activeBackend!!,
-                            snapshot.activeVersion.orEmpty(),
-                        )
-                    } else {
-                        snapshot.statusDetail
-                    },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = contentColor.copy(alpha = 0.72f),
-                )
+                val lines = if (running) {
+                    buildList {
+                        snapshot.activeBackend?.let {
+                            add(stringResource(
+                                R.string.status_line_backend,
+                                it,
+                                snapshot.activeVersion.orEmpty(),
+                            ))
+                        }
+                        snapshot.enforcing?.let {
+                            add(stringResource(
+                                R.string.status_line_mode,
+                                stringResource(if (it) R.string.overview_enforcing else R.string.overview_permissive),
+                            ))
+                        }
+                        if (snapshot.kmi.isNotBlank()) {
+                            add(stringResource(R.string.status_line_kmi, snapshot.kmi))
+                        }
+                        add(stringResource(R.string.status_line_manage))
+                    }
+                } else {
+                    listOf(snapshot.statusDetail)
+                }
+                lines.forEach { line ->
+                    Text(
+                        text = line,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = contentColor.copy(alpha = 0.72f),
+                    )
+                }
             }
         }
     }
@@ -215,6 +233,17 @@ private fun OverviewCardMaterial(snapshot: ModuleSnapshot) {
                     icon = Icons.Filled.Memory,
                     title = stringResource(R.string.overview_kernel_thread),
                     content = timeout,
+                )
+            },
+            {
+                OverviewRowMaterial(
+                    icon = Icons.Filled.Group,
+                    title = stringResource(R.string.overview_user_threads),
+                    content = if (snapshot.userThreadsRunning) {
+                        stringResource(R.string.overview_user_threads_running)
+                    } else {
+                        stringResource(R.string.overview_thread_stopped)
+                    },
                 )
             },
             {

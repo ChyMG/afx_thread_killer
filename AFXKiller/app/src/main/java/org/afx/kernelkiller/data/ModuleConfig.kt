@@ -11,7 +11,20 @@ data class ModuleConfig(
     val threads: Int = 2,
 ) {
     companion object {
-        val SignalOptions = listOf(-9, -15)
+        data class KillSignal(val value: Int, val label: String)
+
+        val SignalOptions = listOf(
+            KillSignal(-9, "SIGKILL (9)"),
+            KillSignal(-15, "SIGTERM (15)"),
+            KillSignal(11, "SIGSEGV (139)"),
+            KillSignal(7, "SIGBUS (135)"),
+            KillSignal(29, "SIGIO (157)"),
+            KillSignal(6, "SIGABRT (134)"),
+            KillSignal(4, "SIGILL (132)"),
+            KillSignal(8, "SIGFPE (136)"),
+            KillSignal(5, "SIGTRAP (133)"),
+            KillSignal(31, "SIGSYS (159)"),
+        )
 
         fun parse(text: String): ModuleConfig {
             val values = text.lineSequence()

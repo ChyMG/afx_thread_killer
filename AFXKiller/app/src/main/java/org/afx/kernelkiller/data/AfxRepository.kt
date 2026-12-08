@@ -63,70 +63,56 @@ done
 """
 
     suspend fun snapshot(): ModuleSnapshot = withContext(Dispatchers.IO) {
-        val root = RootShell.run("id -u", timeoutSeconds = 60)
-        if (!root.success || root.stdout.trim() != "0") {
-            return@withContext ModuleSnapshot(
-                status = ModuleStatus.NO_ROOT,
-                kernelVersion = kernelRelease(),
-                deviceModel = deviceModel(),
-                kmi = Kmi.detect().orEmpty(),
-                error = root.stderr.takeIf { it.isNotBlank() } ?: "Root 权限未授予",
-            )
-        }
         val script = FIND_MODULE + """
 if [ -z "${'$'}MOD" ] || [ ! -f "${'$'}MOD/module.prop" ]; then
   echo "INSTALLED=0"
-  echo "KERNEL=${'$'}(uname -r)"
   echo "STATUS=NOT_INSTALLED"
+  echo "KERNEL=${'$'}(uname -r)"
   exit 0
 fi
 echo "INSTALLED=1"
 echo "MODDIR=${'$'}MOD"
-VER=${'$'}(sed -n 's/^version=//p' "${'$'}MOD/module.prop" 2>/dev/null | head -n1)
-echo "MODVERSION=${'$'}VER"
+if [ -f "${'$'}MOD/status" ]; then
+  cat "${'$'}MOD/status"
+  PID=${'$'}(sed -n 's/^PID=//p' "${'$'}MOD/status" 2>/dev/null | head -n1)
+  if [ -n "${'$'}PID" ] && kill -0 "${'$'}PID" 2>/dev/null; then
+    echo "DAEMON=1"
+    echo "STATUS=RUNNING"
+  else
+    echo "DAEMON=0"
+    echo "STATUS=FAILED"
+    KO=0
+    [ -d /sys/module/afx_killer ] && KO=1
+    echo "KO_LOADED=${'$'}KO"
+    KS=""
+    if [ -x /data/adb/ksud ]; then KS=/data/adb/ksud
+    elif command -v ksud >/dev/null 2>&1; then KS=${'$'}(command -v ksud); fi
+    KPM=0
+    if [ -n "${'$'}KS" ] && "${'$'}KS" kpm info $KPM_MODULE >/dev/null 2>&1; then KPM=1; fi
+    echo "KPM_LOADED=${'$'}KPM"
+    echo "USER_THREADS=0"
+    KTHREAD=0
+    for c in /proc/[0-9]*/task/[0-9]*/comm; do
+      if [ -r "${'$'}c" ]; then
+        case "${'$'}(cat "${'$'}c" 2>/dev/null)" in
+          kworker/AFX_Kil*) KTHREAD=1; break;;
+        esac
+      fi
+    done
+    echo "KTHREAD=${'$'}KTHREAD"
+  fi
+  exit 0
+fi
+echo "STATUS=FAILED"
+echo "DAEMON=0"
+echo "KTHREAD=0"
+echo "MODVERSION=${'$'}(sed -n 's/^version=//p' "${'$'}MOD/module.prop" 2>/dev/null | head -n1)"
+echo "KPM_VERSION=${'$'}(cat "${'$'}MOD/kpm/version" 2>/dev/null)"
+echo "KERNEL=${'$'}(uname -r)"
 MODE=${'$'}(sed -n 's/^Mode="\([^"]*\)".*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1)
-if [ -z "${'$'}MODE" ]; then MODE=${'$'}(sed -n 's/^Mode=\([^"# ]*\).*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1); fi
 echo "MODE=${'$'}MODE"
 THREADS=${'$'}(sed -n 's/^Threads="\([0-9]*\)".*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1)
-if [ -z "${'$'}THREADS" ]; then THREADS=${'$'}(sed -n 's/^Threads=\([0-9]*\).*/\1/p' "${'$'}MOD/config" 2>/dev/null | tail -n1); fi
 echo "THREADS=${'$'}THREADS"
-KTHREAD=0
-for c in /proc/[0-9]*/task/[0-9]*/comm; do
-  if [ -r "${'$'}c" ]; then
-    case "${'$'}(cat "${'$'}c" 2>/dev/null)" in
-      kworker/AFX_Kil*) KTHREAD=1; break;;
-    esac
-  fi
-done
-echo "KTHREAD=${'$'}KTHREAD"
-echo "KERNEL=${'$'}(uname -r)"
-KO=0
-[ -d /sys/module/afx_killer ] && KO=1
-echo "KO_LOADED=${'$'}KO"
-KS=""
-if [ -x /data/adb/ksud ]; then KS=/data/adb/ksud
-elif command -v ksud >/dev/null 2>&1; then KS=${'$'}(command -v ksud); fi
-KPMINFO=""
-KPMRC=1
-if [ -n "${'$'}KS" ]; then KPMINFO=${'$'}("${'$'}KS" kpm info $KPM_MODULE 2>/dev/null); KPMRC=${'$'}?; fi
-KPM=0
-if [ "${'$'}KPMRC" = "0" ] && [ -n "${'$'}KPMINFO" ]; then KPM=1; fi
-echo "KPM_LOADED=${'$'}KPM"
-KPMVER=${'$'}(printf '%s\n' "${'$'}KPMINFO" | sed -n 's/.*[Vv]ersion[^0-9]*\([0-9][0-9.]*\).*/\1/p' | head -n1)
-if [ -z "${'$'}KPMVER" ] && [ -f "${'$'}MOD/kpm/version" ]; then
-  KPMVER=${'$'}(cat "${'$'}MOD/kpm/version" 2>/dev/null)
-fi
-echo "KPM_VERSION=${'$'}KPMVER"
-PID=${'$'}(cat /sdcard/AFX/AFXThreadKiller.pid 2>/dev/null)
-if [ -z "${'$'}PID" ]; then PID=${'$'}(pidof afx_thread_killer 2>/dev/null); fi
-DAEMON=0
-if [ -n "${'$'}PID" ] && kill -0 "${'$'}PID" 2>/dev/null; then DAEMON=1; fi
-echo "DAEMON=${'$'}DAEMON"
-if [ "${'$'}DAEMON" = "1" ] || [ "${'$'}KO" = "1" ] || [ "${'$'}KPM" = "1" ]; then
-  echo "STATUS=RUNNING"
-else
-  echo "STATUS=FAILED"
-fi
 """
         val result = RootShell.run(script, timeoutSeconds = 20)
         val values = result.stdout.lineSequence()
@@ -135,18 +121,27 @@ fi
                 if (index <= 0) null else line.substring(0, index) to line.substring(index + 1).trim()
             }
             .toMap()
+        if (!result.success && values["INSTALLED"] == null) {
+            return@withContext ModuleSnapshot(
+                status = ModuleStatus.NO_ROOT,
+                kernelVersion = kernelRelease(),
+                deviceModel = deviceModel(),
+                kmi = Kmi.detect().orEmpty(),
+                error = result.stderr.takeIf { it.isNotBlank() } ?: "Root 权限未授予",
+            )
+        }
         val installed = values["INSTALLED"] == "1"
         val status = when {
-            !result.success && values.isEmpty() -> ModuleStatus.FAILED
             !installed -> ModuleStatus.NOT_INSTALLED
             values["STATUS"] == "RUNNING" -> ModuleStatus.RUNNING
+            values["STATUS"] == "NOT_INSTALLED" -> ModuleStatus.NOT_INSTALLED
             else -> ModuleStatus.FAILED
         }
         ModuleSnapshot(
             status = status,
             kpmVersion = values["KPM_VERSION"].orEmpty().ifBlank { "—" },
             koVersion = values["MODVERSION"].orEmpty().ifBlank { "—" },
-            kernelVersion = values["KERNEL"].orEmpty().ifBlank { "—" },
+            kernelVersion = values["KERNEL"].orEmpty().ifBlank { kernelRelease() },
             deviceModel = deviceModel(),
             moduleDir = values["MODDIR"].orEmpty(),
             kmi = Kmi.detect().orEmpty(),
@@ -154,6 +149,7 @@ fi
             kpmLoaded = values["KPM_LOADED"] == "1",
             daemonRunning = values["DAEMON"] == "1",
             kernelThreadRunning = values["KTHREAD"] == "1",
+            userThreadsRunning = values["USER_THREADS"] == "1",
             enforcing = when {
                 values["MODE"].equals("Enforcing", ignoreCase = true) -> true
                 values["MODE"].equals("Permissive", ignoreCase = true) -> false

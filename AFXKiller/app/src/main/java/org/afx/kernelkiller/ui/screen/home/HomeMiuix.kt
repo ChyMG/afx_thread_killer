@@ -24,6 +24,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.filled.Group
 import androidx.compose.material.icons.filled.Memory
 import androidx.compose.material.icons.filled.Security
 import androidx.compose.material.icons.filled.Smartphone
@@ -191,23 +192,40 @@ private fun StatusCard(state: HomeUiState, onClick: () -> Unit) {
                         color = textColor,
                     )
                     Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = if (running && state.snapshot.activeBackend != null) {
-                            stringResource(
-                                R.string.home_status_backend,
-                                state.snapshot.activeBackend!!,
-                                state.snapshot.activeVersion.orEmpty(),
-                            )
-                        } else {
-                            state.snapshot.statusDetail
-                        },
-                        fontSize = 13.sp,
-                        color = when {
-                            failed -> Color(0xFFB3261E)
-                            noRoot -> Color(0xFF8A5A00)
-                            else -> textColor.copy(alpha = 0.7f)
-                        },
-                    )
+                    val lines = if (running) {
+                        buildList {
+                            state.snapshot.activeBackend?.let {
+                                add(stringResource(
+                                    R.string.status_line_backend,
+                                    it,
+                                    state.snapshot.activeVersion.orEmpty(),
+                                ))
+                            }
+                            state.snapshot.enforcing?.let {
+                                add(stringResource(
+                                    R.string.status_line_mode,
+                                    stringResource(if (it) R.string.overview_enforcing else R.string.overview_permissive),
+                                ))
+                            }
+                            if (state.snapshot.kmi.isNotBlank()) {
+                                add(stringResource(R.string.status_line_kmi, state.snapshot.kmi))
+                            }
+                            add(stringResource(R.string.status_line_manage))
+                        }
+                    } else {
+                        listOf(state.snapshot.statusDetail)
+                    }
+                    lines.forEach { line ->
+                        Text(
+                            text = line,
+                            fontSize = 13.sp,
+                            color = when {
+                                failed -> Color(0xFFB3261E)
+                                noRoot -> Color(0xFF8A5A00)
+                                else -> textColor.copy(alpha = 0.7f)
+                            },
+                        )
+                    }
                 }
             }
         }
@@ -248,6 +266,15 @@ private fun OverviewCard(state: HomeUiState) {
                 icon = Icons.Filled.Memory,
                 title = stringResource(R.string.overview_kernel_thread),
                 content = timeout,
+            )
+            InfoRow(
+                icon = Icons.Filled.Group,
+                title = stringResource(R.string.overview_user_threads),
+                content = if (snapshot.userThreadsRunning) {
+                    stringResource(R.string.overview_user_threads_running)
+                } else {
+                    stringResource(R.string.overview_thread_stopped)
+                },
             )
             InfoRow(
                 icon = Icons.Filled.Security,

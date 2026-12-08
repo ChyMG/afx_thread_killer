@@ -145,7 +145,11 @@ fun ConfigPager(bottomInnerPadding: Dp) {
         onIntervalChange = { intervalText = it.filter(Char::isDigit).take(5) },
         onThreadsChange = { threadsText = it.filter(Char::isDigit).take(2) },
         onSignalIndexChange = { index ->
-            config = config.copy(signal = ModuleConfig.SignalOptions.getOrElse(index) { -9 })
+            config = config.copy(
+                signal = ModuleConfig.SignalOptions.getOrElse(index) {
+                    ModuleConfig.SignalOptions.first()
+                }.value
+            )
         },
         onZygoteKillsChange = { config = config.copy(zygoteKills = it) },
         onNativeKillsChange = { config = config.copy(nativeKills = it) },
@@ -276,9 +280,9 @@ private fun ConfigPagerMiuix(
                                 OverlayDropdownPreference(
                                     title = stringResource(R.string.config_signal),
                                     summary = stringResource(R.string.config_signal_summary),
-                                    items = ModuleConfig.SignalOptions.map { signalLabel(it) },
+                                    items = ModuleConfig.SignalOptions.map { it.label },
                                     selectedIndex = ModuleConfig.SignalOptions
-                                        .indexOf(config.signal)
+                                        .indexOfFirst { it.value == config.signal }
                                         .coerceAtLeast(0),
                                     onSelectedIndexChange = actions.onSignalIndexChange,
                                 )
@@ -433,9 +437,9 @@ private fun ConfigPagerMaterial(
                                 icon = Icons.Filled.Speed,
                                 title = stringResource(R.string.config_signal),
                                 summary = stringResource(R.string.config_signal_summary),
-                                items = ModuleConfig.SignalOptions.map { signalLabel(it) },
+                                items = ModuleConfig.SignalOptions.map { it.label },
                                 selectedIndex = ModuleConfig.SignalOptions
-                                    .indexOf(config.signal)
+                                    .indexOfFirst { it.value == config.signal }
                                     .coerceAtLeast(0),
                                 onItemSelected = actions.onSignalIndexChange,
                             )
@@ -547,8 +551,3 @@ private fun ConfigResultMaterial(result: LoadResult?) {
     }
 }
 
-private fun signalLabel(signal: Int): String = when (signal) {
-    -9 -> "SIGKILL (-9)"
-    -15 -> "SIGTERM (-15)"
-    else -> signal.toString()
-}

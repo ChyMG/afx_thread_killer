@@ -1,12 +1,15 @@
 #include "status.hpp"
 
+#include "config.hpp"
 #include "util.hpp"
 
 #include <cerrno>
+#include <fcntl.h>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <sys/stat.h>
+#include <sys/utsname.h>
 #include <sys/types.h>
 #include <sys/wait.h>
 #include <unistd.h>
@@ -206,4 +209,89 @@ bool updateModuleStatus(const std::string& description)
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 }
 
+
+bool writeDaemonStatus(const std::string& moduleDir, const std::string& backend,
+                       const std::string& kmi, bool enforcing, int threads,
+                       bool koLoaded, bool kpmLoaded, bool kernelThread, bool userThreads)
+{
+    if (moduleDir.empty()) {
+        return false;
+    }
+
+    std::string moduleVersion;
+    std::string moduleProp;
+    if (readFile(moduleDir + "/module.prop", moduleProp)) {
+        size_t position = 0;
+        while (position <= moduleProp.size()) {
+            const size_t end = moduleProp.find('\n', position);
+            const std::string line = moduleProp.substr(
+                position, end == std::string::npos ? std::string::npos : end - position);
+            if (line.rfind("version=", 0) == 0) {
+                moduleVersion = trim(line.substr(8));
+                break;
+            }
+            if (end == std::string::npos) {
+                break;
+            }
+            position = end + 1;
+        }
+    }
+    std::string kpmVersion;
+    readFile(moduleDir + "/kpm/version", kpmVersion);
+    kpmVersion = trim(kpmVersion);
+
+    std::string kernelVersion;
+    utsname info{};
+    if (uname(&info) == 0) {
+        kernelVersion = info.release;
+    }
+
+    const std::string content =
+        "INSTALLED=1\n" +
+        std::string("PID=") + std::to_string(static_cast<long>(getpid())) + "\n" +
+        "STATUS=RUNNING\n" +
+        "BACKEND=" + backend + "\n" +
+        "KMI=" + kmi + "\n" +
+        "MODE=" + modeName(enforcing) + "\n" +
+        std::string("ENFORCING=") + (enforcing ? "1" : "0") + "\n" +
+        std::string("THREADS=") + std::to_string(threads) + "\n" +
+        std::string("KTHREAD=") + (kernelThread ? "1" : "0") + "\n" +
+        std::string("USER_THREADS=") + (userThreads ? "1" : "0") + "\n" +
+        std::string("KO_LOADED=") + (koLoaded ? "1" : "0") + "\n" +
+        std::string("KPM_LOADED=") + (kpmLoaded ? "1" : "0") + "\n" +
+        "MODVERSION=" + moduleVersion + "\n" +
+        "KPM_VERSION=" + kpmVersion + "\n" +
+        "KERNEL=" + kernelVersion + "\n";
+
+    const std::string path = moduleDir + "/status";
+    const std::string temp = path + ".tmp";
+    const int fd = open(temp.c_str(), O_WRONLY | O_CREAT | O_TRUNC | O_CLOEXEC, 0644);
+    if (fd < 0) {
+        return false;
+    }
+    size_t offset = 0;
+    bool ok = true;
+    while (offset < content.size()) {
+        const ssize_t written = write(fd, content.data() + offset, content.size() - offset);
+        if (written > 0) {
+            offset += static_cast<size_t>(written);
+            continue;
+        }
+        if (written < 0 && errno == EINTR) {
+            continue;
+        }
+        ok = false;
+        break;
+    }
+    close(fd);
+    if (!ok) {
+        unlink(temp.c_str());
+        return false;
+    }
+    if (rename(temp.c_str(), path.c_str()) != 0) {
+        unlink(temp.c_str());
+        return false;
+    }
+    return true;
+}
 }

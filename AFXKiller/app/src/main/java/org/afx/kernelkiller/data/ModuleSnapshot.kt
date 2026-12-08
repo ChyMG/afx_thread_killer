@@ -20,6 +20,7 @@ data class ModuleSnapshot(
     val kpmLoaded: Boolean = false,
     val daemonRunning: Boolean = false,
     val kernelThreadRunning: Boolean = false,
+    val userThreadsRunning: Boolean = false,
     val enforcing: Boolean? = null,
     val threadCount: Int? = null,
     val error: String? = null,

@@ -151,4 +151,12 @@
     <string name="overview_daemon">守护进程</string>
     <string name="overview_daemon_running">运行中</string>
     <string name="overview_daemon_stopped">已停止</string>
+
+    <string name="overview_user_threads">用户线程</string>
+    <string name="overview_user_threads_running">Monitor · Scaner · ZygKiller</string>
+
+    <string name="status_line_backend">后端：%1$s %2$s</string>
+    <string name="status_line_mode">模式：%1$s</string>
+    <string name="status_line_kmi">KMI：%1$s</string>
+    <string name="status_line_manage">点击进入手动加载</string>
 </resources>
