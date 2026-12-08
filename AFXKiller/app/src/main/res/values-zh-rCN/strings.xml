@@ -126,8 +126,8 @@
     <string name="config_custom_mode_summary">开启后使用下方的间隔值。</string>
     <string name="config_interval">扫描间隔</string>
     <string name="config_interval_summary">毫秒，仅自定义模式生效。</string>
-    <string name="config_threads">工作线程数</string>
-    <string name="config_threads_summary">1–64</string>
+    <string name="config_threads">Scaner 线程数</string>
+    <string name="config_threads_summary">只控制 [AFX/Scaner] 数量；[AFX/Monitor] 和 [AFX/ZygKiller] 为常驻线程。</string>
     <string name="config_signal">终止信号</string>
     <string name="config_signal_summary">发送给目标进程的信号。</string>
     <string name="config_android_targets">Android 目标</string>
@@ -166,4 +166,6 @@
 
     <string name="logs">日志</string>
     <string name="log_empty">暂无日志</string>
+
+    <string name="resident">常驻</string>
 </resources>

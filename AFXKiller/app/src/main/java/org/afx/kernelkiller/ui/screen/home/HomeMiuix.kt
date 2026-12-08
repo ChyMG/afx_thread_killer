@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import org.afx.kernelkiller.BuildConfig
 import org.afx.kernelkiller.R
+import org.afx.kernelkiller.data.ModuleSnapshot
 import org.afx.kernelkiller.data.ModuleStatus
 import org.afx.kernelkiller.ui.component.WarningLevel
 import org.afx.kernelkiller.ui.component.miuix.WarningCard
@@ -237,6 +238,18 @@ private fun StatusCard(state: HomeUiState, onClick: () -> Unit) {
 }
 
 @Composable
+private fun buildUserThreadText(snapshot: ModuleSnapshot): String {
+    val resident = stringResource(R.string.resident)
+    return buildList {
+        add("[AFX/Monitor] $resident")
+        add("[AFX/ZygKiller] $resident")
+        repeat(snapshot.scanThreads) { index ->
+            add("[AFX/Scaner:${index + 1}]")
+        }
+    }.joinToString("\n")
+}
+
+@Composable
 private fun OverviewCard(state: HomeUiState) {
     val snapshot = state.snapshot
     val timeout = if (snapshot.kernelThreadRunning) {
@@ -275,7 +288,7 @@ private fun OverviewCard(state: HomeUiState) {
                 icon = Icons.Filled.Group,
                 title = stringResource(R.string.overview_user_threads),
                 content = if (snapshot.userThreadsRunning) {
-                    stringResource(R.string.overview_user_threads_count, snapshot.userThreadCount)
+                    buildUserThreadText(snapshot)
                 } else {
                     stringResource(R.string.overview_thread_stopped)
                 },

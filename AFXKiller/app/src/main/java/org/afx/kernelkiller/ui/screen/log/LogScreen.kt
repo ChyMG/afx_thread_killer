@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -62,6 +63,8 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.theme.MiuixTheme.colorScheme
 import top.yukonga.miuix.kmp.utils.overScrollVertical
 import top.yukonga.miuix.kmp.utils.scrollEndHaptic
+
+private val GoogleSansCode = FontFamily(Font(R.font.google_sans_code))
 
 @Composable
 fun LogPager(bottomInnerPadding: Dp) {
@@ -144,7 +147,7 @@ private fun LogPagerMiuix(
                                         else -> log
                                     },
                                     fontSize = 12.sp,
-                                    fontFamily = FontFamily.Monospace,
+                                    fontFamily = GoogleSansCode,
                                     color = colorScheme.onSurfaceVariantSummary,
                                 )
                             }
@@ -202,7 +205,7 @@ private fun LogPagerMaterial(
                                 else -> log
                             },
                             fontSize = 12.sp,
-                            fontFamily = FontFamily.Monospace,
+                            fontFamily = GoogleSansCode,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

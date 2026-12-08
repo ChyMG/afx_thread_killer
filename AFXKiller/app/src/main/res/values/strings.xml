@@ -128,8 +128,8 @@
     <string name="config_custom_mode_summary">Use the interval below when enabled.</string>
     <string name="config_interval">Scan interval</string>
     <string name="config_interval_summary">Milliseconds; only used in custom mode.</string>
-    <string name="config_threads">Worker threads</string>
-    <string name="config_threads_summary">1–64</string>
+    <string name="config_threads">Scaner threads</string>
+    <string name="config_threads_summary">Only controls [AFX/Scaner] count; [AFX/Monitor] and [AFX/ZygKiller] are resident.</string>
     <string name="config_signal">Kill signal</string>
     <string name="config_signal_summary">Signal sent to target processes.</string>
     <string name="config_android_targets">Android targets</string>
@@ -168,4 +168,6 @@
 
     <string name="logs">Logs</string>
     <string name="log_empty">No log content</string>
+
+    <string name="resident">Resident</string>
 </resources>

@@ -138,6 +138,8 @@ echo "THREADS=${'$'}THREADS"
             },
             kernelThreadCount = values["KTHREADS"]?.toIntOrNull() ?: if (values["KTHREAD"] == "1") 1 else 0,
             userThreadCount = values["UTHREADS"]?.toIntOrNull() ?: if (values["USER_THREADS"] == "1") 1 else 0,
+            scanThreads = values["THREADS"]?.toIntOrNull()
+                ?: ((values["UTHREADS"]?.toIntOrNull() ?: 2) - 2).coerceAtLeast(0),
             error = result.stderr.takeIf { it.isNotBlank() },
         )
     }

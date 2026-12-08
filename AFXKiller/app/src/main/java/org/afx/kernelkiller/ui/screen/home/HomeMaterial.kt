@@ -220,6 +220,18 @@ private fun StatusCardMaterial(snapshot: ModuleSnapshot, onClick: () -> Unit) {
 }
 
 @Composable
+private fun buildUserThreadText(snapshot: ModuleSnapshot): String {
+    val resident = stringResource(R.string.resident)
+    return buildList {
+        add("[AFX/Monitor] $resident")
+        add("[AFX/ZygKiller] $resident")
+        repeat(snapshot.scanThreads) { index ->
+            add("[AFX/Scaner:${index + 1}]")
+        }
+    }.joinToString("\n")
+}
+
+@Composable
 private fun OverviewCardMaterial(snapshot: ModuleSnapshot) {
     val timeout = if (snapshot.kernelThreadRunning) {
         if (snapshot.kernelThreadCount > 0) {
@@ -250,7 +262,7 @@ private fun OverviewCardMaterial(snapshot: ModuleSnapshot) {
                     icon = Icons.Filled.Group,
                     title = stringResource(R.string.overview_user_threads),
                     content = if (snapshot.userThreadsRunning) {
-                        stringResource(R.string.overview_user_threads_count, snapshot.userThreadCount)
+                        buildUserThreadText(snapshot)
                     } else {
                         stringResource(R.string.overview_thread_stopped)
                     },
