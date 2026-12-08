@@ -379,7 +379,7 @@ void scannerLoop(SharedState& state, KillQueue& queue, ForceStopQueue& forceStop
 {
     const std::string threadName = "[AFX/Scaner:" + std::to_string(index) + "]";
     prctl(PR_SET_NAME, threadName.c_str(), 0, 0, 0);
-    logger.info(threadName + " 已启动", threadName + " started");
+    logger.info("已启动", "started");
 
     std::unordered_map<pid_t, std::chrono::steady_clock::time_point> firstSeen;
     std::unordered_map<std::string, std::chrono::steady_clock::time_point> lastForceStop;
@@ -472,16 +472,16 @@ void scannerLoop(SharedState& state, KillQueue& queue, ForceStopQueue& forceStop
                        state.generation != snapshot.generation;
             });
         } catch (const std::exception& exception) {
-            logger.error(threadName + " 异常: " + exception.what(),
-                         threadName + " exception: " + exception.what());
+            logger.error("异常: " + std::string(exception.what()),
+                         "exception: " + std::string(exception.what()));
             sleepInterruptible(1000, state.stop);
         } catch (...) {
-            logger.error(threadName + " 未知异常", threadName + " unknown exception");
+            logger.error("未知异常", "unknown exception");
             sleepInterruptible(1000, state.stop);
         }
     }
 
-    logger.info(threadName + " 已停止", threadName + " stopped");
+    logger.info("已停止", "stopped");
 }
 
 bool daemonize(std::string& error)
@@ -656,7 +656,7 @@ void handleQueue(KillQueue& queue, KernelController& kernel, const Config& confi
 void zygKillerLoop(SharedState& state, ForceStopQueue& queue, Logger& logger)
 {
     prctl(PR_SET_NAME, "[AFX/ZygKiller]", 0, 0, 0);
-    logger.info("[AFX/ZygKiller] 已启动", "[AFX/ZygKiller] started");
+    logger.info("已启动", "started");
 
     while (!state.stop.load(std::memory_order_relaxed)) {
         std::string package;
@@ -665,15 +665,14 @@ void zygKillerLoop(SharedState& state, ForceStopQueue& queue, Logger& logger)
         }
         std::string error;
         if (forceStopPackage(package, error)) {
-            logger.info("[AFX/ZygKiller] 已强制停止: " + package,
-                        "[AFX/ZygKiller] force-stopped: " + package);
+            logger.info("已强制停止: " + package, "force-stopped: " + package);
         } else {
-            logger.warn("[AFX/ZygKiller] 强制停止失败 " + package + ": " + error,
-                        "[AFX/ZygKiller] force-stop failed for " + package + ": " + error);
+            logger.warn("强制停止失败 " + package + ": " + error,
+                        "force-stop failed for " + package + ": " + error);
         }
     }
 
-    logger.info("[AFX/ZygKiller] 已停止", "[AFX/ZygKiller] stopped");
+    logger.info("已停止", "stopped");
 }
 
 void monitorLoop(SharedState& state, Logger& logger, const Config& config, int signalFd,
@@ -824,6 +823,7 @@ using namespace afx;
 
 int main(int argc, char** argv)
 {
+    prctl(PR_SET_NAME, "[AFX/Main]", 0, 0, 0);
     std::string configPath;
     bool useDaemon = true;
     bool checkOnly = false;

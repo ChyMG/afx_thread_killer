@@ -273,4 +273,16 @@ exit "${'$'}RC"
             output = result.output,
         )
     }
+
+    suspend fun readLog(lines: Int = 400): String = withContext(Dispatchers.IO) {
+        val script = FIND_MODULE + """
+if [ -z "${'$'}MOD" ]; then echo "NO_MODULE"; exit 2; fi
+CONFIG="${'$'}MOD/config/config"
+LOG=${'$'}(sed -n 's/^LogFile="\([^"]*\)".*/\1/p' "${'$'}CONFIG" 2>/dev/null | tail -n1)
+[ -n "${'$'}LOG" ] || LOG=/sdcard/AFX/AFXThreadKiller.log
+if [ ! -f "${'$'}LOG" ]; then echo "log not found: ${'$'}LOG"; exit 0; fi
+tail -n $lines "${'$'}LOG" 2>&1
+"""
+        RootShell.run(script, timeoutSeconds = 20).output
+    }
 }

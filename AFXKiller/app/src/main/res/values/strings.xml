@@ -165,4 +165,7 @@
     <string name="overview_user_threads_count">Running · %1$d threads</string>
 
     <string name="home_refresh">Refresh</string>
+
+    <string name="logs">Logs</string>
+    <string name="log_empty">No log content</string>
 </resources>

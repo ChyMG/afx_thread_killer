@@ -4,6 +4,7 @@
 #include <chrono>
 #include <cstring>
 #include <poll.h>
+#include <sys/prctl.h>
 #include <sys/socket.h>
 #include <sys/stat.h>
 #include <sys/un.h>
@@ -57,6 +58,7 @@ void controlServerLoop(const std::string& socketPath,
                        const std::atomic<bool>& stop,
                        Logger& logger)
 {
+    prctl(PR_SET_NAME, "[AFX/Control]", 0, 0, 0);
     sockaddr_un address{};
     if (socketPath.size() >= sizeof(address.sun_path)) {
         logger.error("控制 Socket 路径过长", "control socket path too long");

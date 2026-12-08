@@ -8,6 +8,7 @@
 #include <cstring>
 #include <ctime>
 #include <fcntl.h>
+#include <sys/prctl.h>
 #include <sys/stat.h>
 #include <unistd.h>
 #include <zlib.h>
@@ -161,7 +162,10 @@ void Logger::write(const char* level, const std::string& message)
     char stamp[48] = {};
     std::snprintf(stamp, sizeof(stamp), "%s.%03ld", date, now.tv_nsec / 1000000L);
 
-    std::string line = std::string(stamp) + " [" + level + "] " + message;
+    char threadName[16] = {};
+    prctl(PR_GET_NAME, threadName, 0, 0, 0);
+    std::string thread = threadName[0] ? std::string(threadName) : std::string("-");
+    std::string line = std::string(stamp) + " [" + level + "] [" + thread + "] " + message;
     if (line.empty() || line.back() != '\n') {
         line.push_back('\n');
     }

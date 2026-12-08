@@ -57,6 +57,7 @@ import org.afx.kernelkiller.ui.navigation3.rememberNavigator
 import org.afx.kernelkiller.ui.screen.about.AboutScreen
 import org.afx.kernelkiller.ui.screen.colorpalette.ColorPaletteScreen
 import org.afx.kernelkiller.ui.screen.config.ConfigPager
+import org.afx.kernelkiller.ui.screen.log.LogPager
 import org.afx.kernelkiller.ui.screen.home.HomePager
 import org.afx.kernelkiller.ui.screen.manual.ManualLoadScreen
 import org.afx.kernelkiller.ui.screen.settings.SettingPager
@@ -255,7 +256,8 @@ fun MainScreen(
                     when (page) {
                         0 -> if (isCurrentPage || contentReady) HomePager(navController, bottomInnerPadding, isCurrentPage)
                         1 -> if (isCurrentPage || contentReady) ConfigPager(bottomInnerPadding)
-                        2 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
+                        2 -> if (isCurrentPage || contentReady) LogPager(bottomInnerPadding)
+                        3 -> if (isCurrentPage || contentReady) SettingPager(navController, bottomInnerPadding)
                     }
                 }
             }

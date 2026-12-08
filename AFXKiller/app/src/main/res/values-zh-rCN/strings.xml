@@ -163,4 +163,7 @@
     <string name="overview_user_threads_count">运行中 · %1$d 线程</string>
 
     <string name="home_refresh">刷新</string>
+
+    <string name="logs">日志</string>
+    <string name="log_empty">暂无日志</string>
 </resources>
